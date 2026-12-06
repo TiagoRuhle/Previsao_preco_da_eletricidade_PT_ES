@@ -83,10 +83,17 @@ A CI corre os três comandos a cada push.
   (por exemplo, para saber se uma hora calha num feriado).
 - **Radiação solar.** No Open-Meteo, o valor de cada hora é a média da hora anterior.
   Isto tem de ser alinhado com a convenção dos preços quando as fontes forem juntas.
-- **Pontos meteorológicos.** Sete pontos em PT e ES, escolhidos para representar consumo
-  (Lisboa, Porto, Madrid), solar (Beja, Sevilha) e eólica (Viseu, Saragoça). O ponto de
-  Viseu, na cidade, revelou pouco vento: os parques estão nas serras. A escolha vai ser
-  revista comparando o vento de cada ponto com a produção eólica real.
+  - **Pontos meteorológicos.** A versão atual usa sete pontos em PT e ES, escolhidos para
+  representar consumo (Lisboa, Porto, Madrid), solar (Beja, Sevilha) e eólica (Viseu,
+  Saragoça). É um ponto de partida: o ponto de Viseu, na cidade, revelou pouco vento,
+  porque os parques eólicos estão nas serras.
+  Com os dados da ENTSO-E, a escolha vai passar a ser guiada pelos dados:
+  1. descarregar a meteorologia de 20 a 40 pontos candidatos na Península;
+  2. comparar o vento e a radiação de cada ponto com a produção eólica e solar real;
+  3. ficar com os pontos que melhor acompanham a produção.
+  Em vez de usar os pontos diretamente, o modelo vai receber poucos **índices** que os
+  resumem (vento PT, vento ES, solar PT, solar ES e temperatura ponderada pela população),
+  para evitar dezenas de colunas quase iguais e manter o modelo interpretável.
 - **Feriados só nacionais.** Os feriados regionais espanhóis afetam uma parte pequena do
   consumo ibérico. Em Espanha, um feriado nacional que calha ao domingo não conta como
   nacional; em Portugal, conta.
