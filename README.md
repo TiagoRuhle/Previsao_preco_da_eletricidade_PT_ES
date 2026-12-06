@@ -1,0 +1,96 @@
+# Previsão do preço da eletricidade em Portugal
+
+![CI](https://github.com/TiagoRuhle/Previsao_preco_da_eletricidade_PT_ES/actions/workflows/ci.yml/badge.svg)
+
+Previsão do preço horário da eletricidade no mercado diário ibérico (MIBEL) para o dia
+seguinte, e análise dos fatores que o fazem variar: vento, sol, temperatura, chuva e calendário.
+
+> 🚧 **Em desenvolvimento.** Fase atual: ingestão de dados.
+
+## Objetivo
+
+Prever, todos os dias até às 11h (hora de Lisboa), o preço de cada hora do dia seguinte,
+com um erro claramente menor do que regras simples como "igual a ontem".
+
+Perguntas a responder:
+
+1. Quanto desce o preço com mais produção eólica e solar?
+2. Em que horas e meses aparecem preços perto de zero ou negativos?
+3. Que peso têm a temperatura, o dia da semana, os feriados e a chuva?
+4. Como mudou o mercado antes, durante e depois da crise energética de 2022?
+5. O modelo bate a regra "o preço de amanhã é igual ao de hoje"?
+
+## Estado
+
+- [x] Meteorologia horária (Open-Meteo), 2021 até hoje
+- [x] Feriados nacionais de Portugal e Espanha
+- [x] Testes automáticos e CI
+- [ ] Preços e previsão de consumo (ENTSO-E)
+- [ ] Tabela horária com todas as fontes juntas
+- [ ] Análise exploratória
+- [ ] Modelo de previsão
+- [ ] Execução diária automática e dashboard
+
+## Fontes de dados
+
+| Fonte | O que dá | Acesso |
+|---|---|---|
+| [ENTSO-E Transparency](https://transparency.entsoe.eu) | Preços do mercado diário, previsão de consumo, produção real | Token gratuito |
+| [Open-Meteo](https://open-meteo.com) | Temperatura, vento a 100 m, radiação solar, precipitação | Sem registo |
+| [holidays](https://pypi.org/project/holidays/) | Feriados nacionais de PT e ES | Biblioteca Python |
+
+## Estrutura
+
+```
+src/ingest/   scripts de ingestão, um por fonte
+tests/        testes automáticos (pytest)
+notebooks/    exploração
+data/         dados descarregados (fora do Git)
+```
+
+## Instalação
+
+Requer Python 3.11.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # Linux / macOS
+pip install -r requirements-dev.txt
+```
+
+## Utilização
+
+```bash
+python src/ingest/meteo.py      # meteorologia (só descarrega o que falta)
+python src/ingest/feriados.py   # feriados
+```
+
+## Testes e qualidade
+
+```bash
+pytest -v
+ruff check .
+ruff format --check .
+```
+
+A CI corre os três comandos a cada push.
+
+## Decisões
+
+- **Tudo em UTC.** Evita os problemas das mudanças de hora (dias de 23 e 25 horas).
+  As conversões para a hora local de Portugal e Espanha só acontecem quando são precisas
+  (por exemplo, para saber se uma hora calha num feriado).
+- **Radiação solar.** No Open-Meteo, o valor de cada hora é a média da hora anterior.
+  Isto tem de ser alinhado com a convenção dos preços quando as fontes forem juntas.
+- **Pontos meteorológicos.** Sete pontos em PT e ES, escolhidos para representar consumo
+  (Lisboa, Porto, Madrid), solar (Beja, Sevilha) e eólica (Viseu, Saragoça). O ponto de
+  Viseu, na cidade, revelou pouco vento: os parques estão nas serras. A escolha vai ser
+  revista comparando o vento de cada ponto com a produção eólica real.
+- **Feriados só nacionais.** Os feriados regionais espanhóis afetam uma parte pequena do
+  consumo ibérico. Em Espanha, um feriado nacional que calha ao domingo não conta como
+  nacional; em Portugal, conta.
+- **Leakage meteorológico.** A primeira versão do modelo usa a meteorologia *real*, o que
+  o faz parecer melhor do que seria na prática. Numa segunda fase, o modelo vai ser treinado
+  com previsões feitas dois dias antes (Previous Runs API do Open-Meteo) e os dois erros
+  vão ser comparados.
