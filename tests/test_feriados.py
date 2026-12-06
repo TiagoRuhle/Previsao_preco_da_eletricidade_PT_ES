@@ -24,9 +24,24 @@ def test_25_de_abril_presente():
     df = feriados_pais("PT")
     assert (df["data"] == date(2025, 4, 25)).any()
     
-    
-def test_espanha_sem_feriado_ao_domingo():
+
+def test_espanha_sem_feriado_ao_domingo_exemplo():
     # 12/10/2025 (Fiesta Nacional) calhou a um domingo e não conta como nacional
     df = feriados_pais("ES")
     assert not (df["data"] == date(2025, 10, 12)).any()
-    assert (df["data"] == date(2026, 10, 12)).any()  # 2026: segunda-feira
+    # em 2026 calhou a uma segunda-feira, por isso aparece
+    assert (df["data"] == date(2026, 10, 12)).any()
+
+
+def test_espanha_nenhum_feriado_ao_domingo():
+    # regra geral: em nenhum ano há feriados nacionais espanhóis ao domingo
+    df = feriados_pais("ES")
+    domingos = [d for d in df["data"] if d.weekday() == 6]
+    assert domingos == []
+
+
+def test_portugal_mantem_feriados_ao_domingo():
+    # ao contrário de Espanha, em Portugal os feriados ficam no dia em que calham
+    df = feriados_pais("PT")
+    domingos = [d for d in df["data"] if d.weekday() == 6]
+    assert len(domingos) > 0
