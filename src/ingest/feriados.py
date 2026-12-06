@@ -19,7 +19,7 @@ if __name__ == "__main__":
     dfs = [feriados_pais(pais) for pais in PAISES]
     df = pd.concat(dfs, ignore_index=True)
     df = df.sort_values(["data", "pais"], ignore_index=True)
-    
+
     ano = pd.to_datetime(df["data"]).dt.year
     print(df.groupby(["pais", ano]).size().unstack())
 
