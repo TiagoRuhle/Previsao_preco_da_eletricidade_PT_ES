@@ -19,10 +19,16 @@ LOCAIS = {
     "saragoca": (41.65, -0.88),
 }
 
-def descarregar_ano(ano: int) -> pd.DataFrame:
+def periodo_ano(ano: int, hoje: date) -> tuple[date, date] | None:
+    """Devolve o período a descarregar para `ano`, ou None se ainda não houver dados."""
     inicio = date(ano, 1, 1)
-    fim = min(date(ano, 12, 31), date.today() - timedelta(days=7))
+    fim = min(date(ano, 12, 31), hoje - timedelta(days=7))
+    if fim < inicio:
+        return None
+    return inicio, fim
 
+
+def descarregar_ano(inicio: date, fim: date) -> pd.DataFrame:
     params = {
         "latitude": ",".join(str(lat) for lat, lon in LOCAIS.values()),
         "longitude": ",".join(str(lon) for lat, lon in LOCAIS.values()),
@@ -44,6 +50,7 @@ def descarregar_ano(ano: int) -> pd.DataFrame:
     df["time"] = pd.to_datetime(df["time"], utc=True)
     return df
 
+
 def ficheiro_completo(caminho: Path, ano: int) -> bool:
     if not caminho.exists():
         return False
@@ -62,8 +69,13 @@ if __name__ == "__main__":
             print(f"{ano}: completo, a saltar")
             continue
         
+        periodo = periodo_ano(ano, hoje=date.today())
+        if periodo is None:
+            print(f"{ano}: ainda não há dados, a saltar")
+            continue
+
         print(f"A descarregar {ano}...")
-        df = descarregar_ano(ano)
+        df = descarregar_ano(*periodo)
         df.to_parquet(caminho, index=False)
         print(f"  {len(df)} linhas guardadas em {caminho}")
         time.sleep(2)
