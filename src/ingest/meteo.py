@@ -39,16 +39,7 @@ def descarregar_ano(inicio: date, fim: date) -> pd.DataFrame:
     }
     resposta = requests.get(URL, params=params, timeout=60)
     resposta.raise_for_status()
-
-    tabelas = []
-    for nome, ponto in zip(LOCAIS.keys(), resposta.json()):
-        df_ponto = pd.DataFrame(ponto["hourly"])
-        df_ponto["local"] = nome
-        tabelas.append(df_ponto)
-
-    df = pd.concat(tabelas, ignore_index=True)
-    df["time"] = pd.to_datetime(df["time"], utc=True)
-    return df
+    return resposta_para_df(resposta.json())
 
 
 def ficheiro_completo(caminho: Path, ano: int) -> bool:
@@ -58,6 +49,19 @@ def ficheiro_completo(caminho: Path, ano: int) -> bool:
     df = pd.read_parquet(caminho, columns=["time"])
     return df["time"].max() >= pd.Timestamp(f"{ano}-12-31 23:00", tz="UTC")
         
+        
+def resposta_para_df(resposta_json: list) -> pd.DataFrame:
+    """Converte a resposta do Open-Meteo numa tabela longa: uma linha por hora e por local."""
+    tabelas = []
+    for nome, ponto in zip(LOCAIS.keys(), resposta_json):
+        df_ponto = pd.DataFrame(ponto["hourly"])
+        df_ponto["local"] = nome
+        tabelas.append(df_ponto)
+      
+    df = pd.concat(tabelas, ignore_index=True)
+    df["time"] = pd.to_datetime(df["time"], utc=True)
+    return df      
+            
 
 if __name__ == "__main__":
     PASTA.mkdir(parents=True, exist_ok=True)
