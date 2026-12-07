@@ -78,9 +78,14 @@ A CI corre os três comandos a cada push.
 
 ## Decisões
 
-- **Tudo em UTC.** Evita os problemas das mudanças de hora (dias de 23 e 25 horas).
-  As conversões para a hora local de Portugal e Espanha só acontecem quando são precisas
-  (por exemplo, para saber se uma hora calha num feriado).
+- **Tudo em UTC, com o dia definido pela hora de Madrid.** As horas são guardadas em UTC,
+  o que evita os problemas das mudanças de hora (dias de 23 e 25 horas). Mas o "dia" do
+  projeto é o dia do mercado ibérico, que funciona na hora da Europa Central (a de Madrid):
+  o fecho do mercado diário é às 12h00 CET. Por isso, os períodos são definidos em hora de
+  Madrid e só depois convertidos para UTC: o dia 1 de janeiro começa às 23:00 UTC de 31 de
+  dezembro. Se fossem definidos em UTC, o primeiro dia de Espanha ficava com 23 horas.
+  As horas locais de Portugal e de Espanha ficam como colunas, usadas para os feriados.
+  Confirmado com os dados da ENTSO-E (ver `notebooks/02_verificacao_entsoe.ipynb`).
 - **Radiação solar.** No Open-Meteo, o valor de cada hora é a média da hora anterior.
   Isto tem de ser alinhado com a convenção dos preços quando as fontes forem juntas.
 - **Pontos meteorológicos.** A versão atual usa sete pontos em PT e ES, escolhidos para
