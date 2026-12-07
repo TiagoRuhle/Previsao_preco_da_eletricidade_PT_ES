@@ -17,14 +17,14 @@ def construir_calendario(inicio: str, fim: str, feriados: pd.DataFrame) -> pd.Da
         freq="h",
     )
     df = pd.DataFrame({"time": horas.tz_convert("UTC")})
-    
+
     df["hora_local_pt"] = df["time"].dt.tz_convert("Europe/Lisbon")
     df["hora_local_es"] = df["time"].dt.tz_convert("Europe/Madrid")
 
     df["hora_es"] = df["hora_local_es"].dt.hour
     df["dia_semana_es"] = df["hora_local_es"].dt.day_of_week
     df["mes"] = df["hora_local_es"].dt.month
-    
+
     feriados_pt = set(feriados.loc[feriados["pais"] == "PT", "data"])
     df["feriado_pt"] = df["hora_local_pt"].dt.date.isin(feriados_pt)
 
