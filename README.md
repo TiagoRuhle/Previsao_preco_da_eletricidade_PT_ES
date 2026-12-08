@@ -135,3 +135,8 @@ A CI corre os três comandos a cada push.
 - **Pedidos resilientes.** A API da ENTSO-E falha de vez em quando com erros do servidor
   (5xx). Esses pedidos são repetidos até 4 vezes, com esperas de 10, 20 e 40 segundos.
   Erros do pedido (4xx, como um token inválido) param logo, porque repetir não ajuda.
+  - **Buracos na previsão de consumo.** A previsão de consumo espanhola não tem valor para
+  2022-10-30 00:00 UTC, a primeira das duas "02:00" de Madrid na mudança para a hora de
+  inverno. É uma falha da fonte: o preço dessa hora existe, e o consumo de Portugal também.
+  Os dados brutos ficam como vieram; na tabela horária, os buracos de uma só hora são
+  preenchidos por interpolação, e os maiores ficam em falta.
