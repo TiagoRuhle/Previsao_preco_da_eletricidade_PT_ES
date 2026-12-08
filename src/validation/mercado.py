@@ -1,0 +1,64 @@
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+from src.ingest.mercado import periodo_mes
+
+PASTA = Path("data/raw/entsoe")
+PRECO_MIN = -500
+PRECO_MAX = 4000
+
+
+def validar_mes(df: pd.DataFrame, inicio: pd.Timestamp, fim: pd.Timestamp) -> list[str]:
+    """Devolve a lista de problemas encontrados no mês. Lista vazia = sem problemas."""
+    problemas = []
+
+    # 1. horas esperadas vs horas presentes
+    esperadas = pd.date_range(inicio, fim, freq="h", inclusive="left").tz_convert("UTC")
+    presentes = pd.DatetimeIndex(df["time"])
+    em_falta = esperadas.difference(presentes)
+    a_mais = presentes.difference(esperadas)
+    if len(em_falta) > 0:
+        problemas.append(f"{len(em_falta)} horas em falta")
+    if len(a_mais) > 0:
+        problemas.append(f"{len(a_mais)} horas fora do período")
+
+    # 2. horas duplicadas
+    duplicadas = df["time"].duplicated().sum()
+    if duplicadas > 0:
+        problemas.append(f"{duplicadas} horas duplicadas")
+
+    # 3. valores em falta
+    for coluna in ["preco", "consumo_previsto"]:
+        vazios = df[coluna].isna().sum()
+        if vazios > 0:
+            problemas.append(f"{vazios} valores em falta em {coluna}")
+
+    # 4. preços impossíveis
+    abaixo = (df["preco"] < PRECO_MIN).sum()
+    acima = (df["preco"] > PRECO_MAX).sum()
+    if abaixo > 0:
+        problemas.append(f"{abaixo} preços abaixo de {PRECO_MIN}")
+    if acima > 0:
+        problemas.append(f"{acima} preços acima de {PRECO_MAX}")
+
+    # 5. consumo impossível
+    consumo_invalido = (df["consumo_previsto"] <= 0).sum()
+    if consumo_invalido > 0:
+        problemas.append(f"{consumo_invalido} valores de consumo <= 0")
+
+    return problemas
+
+
+if __name__ == "__main__":
+    hoje = date.today()
+    for caminho in sorted(PASTA.glob("*.parquet")):
+        pais, ano_mes = caminho.stem.split("_")
+        ano, mes = (int(x) for x in ano_mes.split("-"))
+        inicio, fim = periodo_mes(ano, mes, hoje)
+        df = pd.read_parquet(caminho)
+        problemas = validar_mes(df, inicio, fim)
+        if problemas:
+            print(f"{pais} {ano}-{mes:02d}: " + "; ".join(problemas))
+    print("Validação terminada.")
