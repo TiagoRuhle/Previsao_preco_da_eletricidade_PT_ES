@@ -32,26 +32,26 @@ def test_meteo_largo_colunas():
         "shortwave_radiation_lisboa",
         "shortwave_radiation_porto",
     }
-    assert len(largo) == 2   
+    assert len(largo) == 2
     assert largo.loc[0, "temperature_2m_porto"] == 8.0
-    
-    
+
+
 def valor(df, hora, local, coluna):
     """O valor de uma coluna para uma hora UTC e um local."""
     hora = pd.Timestamp(hora, tz="UTC")
     return df[(df["time"] == hora) & (df["local"] == local)][coluna].iloc[0]
-    
-    
+
+
 def test_radiacao_passa_para_a_hora_de_inicio():
     alinhado = alinhar_com_o_mercado(meteo_falsa())
     assert valor(alinhado, "2025-01-01 12:00", "lisboa", "shortwave_radiation") == 500.0
-    
-    
+
+
 def test_temperatura_nao_muda():
     alinhado = alinhar_com_o_mercado(meteo_falsa())
     assert valor(alinhado, "2025-01-01 13:00", "lisboa", "temperature_2m") == 11.0
-    
-    
+
+
 def test_ultima_hora_sem_radiacao():
     """A última hora fica sem radiação, porque o valor viria da hora seguinte, que não existe."""
     alinhado = alinhar_com_o_mercado(meteo_falsa())
