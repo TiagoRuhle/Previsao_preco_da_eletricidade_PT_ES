@@ -118,6 +118,12 @@ if __name__ == "__main__":
                 except NoMatchingDataError:
                     print("  sem dados na ENTSO-E, a saltar")
                     continue
+                except requests.exceptions.HTTPError as erro:
+                    codigo = erro.response.status_code
+                    if codigo < 500:
+                        raise SystemExit(f"  erro {codigo} no pedido (o token está certo?); a parar")
+                    print(f"  erro {codigo} do servidor; fica para a próxima execução")
+                    continue
 
                 df.to_parquet(caminho, index=False)
                 print(f"  {len(df)} horas guardadas")
