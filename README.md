@@ -24,8 +24,10 @@ Perguntas a responder:
 
 - [x] Meteorologia horária (Open-Meteo), 2021 até hoje
 - [x] Feriados nacionais de Portugal e Espanha
+- [x] Tabela de calendário horária (hora local de PT e ES, feriados)
+- [x] Preços e previsão de consumo (ENTSO-E), 2021 até hoje
 - [x] Testes automáticos e CI
-- [ ] Preços e previsão de consumo (ENTSO-E)
+- [ ] Validação dos dados
 - [ ] Tabela horária com todas as fontes juntas
 - [ ] Análise exploratória
 - [ ] Modelo de previsão
@@ -58,12 +60,20 @@ python -m venv .venv
 # source .venv/bin/activate     # Linux / macOS
 pip install -r requirements-dev.txt
 ```
+Para descarregar os dados do mercado é preciso um token gratuito da
+[ENTSO-E](https://transparency.entsoe.eu), guardado num ficheiro `.env` na raiz:
+
+```
+ENTSOE_API_KEY=o_teu_token
+```
 
 ## Utilização
 
 ```bash
-python src/ingest/meteo.py      # meteorologia (só descarrega o que falta)
-python src/ingest/feriados.py   # feriados
+python src/ingest/meteo.py          # meteorologia (só descarrega o que falta)
+python src/ingest/feriados.py       # feriados
+python src/features/calendario.py   # tabela de calendário
+python src/ingest/mercado.py        # preços e consumo previsto (precisa de ENTSOE_API_KEY no .env)
 ```
 
 ## Testes e qualidade
@@ -108,3 +118,13 @@ A CI corre os três comandos a cada push.
   o faz parecer melhor do que seria na prática. Numa segunda fase, o modelo vai ser treinado
   com previsões feitas dois dias antes (Previous Runs API do Open-Meteo) e os dois erros
   vão ser comparados.
+- **Preços de 15 minutos.** Desde outubro de 2025, o mercado diário funciona em períodos
+  de 15 minutos. Os preços são agregados por hora com a média dos quatro períodos, para
+  ficarem alinhados com a meteorologia e a previsão de consumo, que continuam horárias.
+- **Intervalos semiabertos.** Cada pedido à ENTSO-E é cortado para `[início, fim)`: inclui
+  o início e exclui o fim. A API devolve por vezes a primeira hora do período seguinte, o
+  que duplicaria horas entre meses. O corte é feito **antes** de agregar por hora, para essa
+  hora a mais não dar origem a uma média incompleta.
+- **Pedidos resilientes.** A API da ENTSO-E falha de vez em quando com erros do servidor
+  (5xx). Esses pedidos são repetidos até 4 vezes, com esperas de 10, 20 e 40 segundos.
+  Erros do pedido (4xx, como um token inválido) param logo, porque repetir não ajuda.
