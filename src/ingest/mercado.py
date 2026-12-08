@@ -1,0 +1,124 @@
+import os
+import time
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+import requests
+from dotenv import load_dotenv
+from entsoe import EntsoePandasClient
+from entsoe.exceptions import NoMatchingDataError
+
+PASTA = Path("data/raw/entsoe")
+PAISES = ["PT", "ES"]
+ANO_INICIO = 2021
+
+
+def cortar_periodo(dados, inicio: pd.Timestamp, fim: pd.Timestamp):
+    """Fica só com as linhas em [inicio, fim): inclui o início, exclui o fim."""
+    dados = dados[(dados.index >= inicio) & (dados.index < fim)]
+    return dados
+
+
+def para_horario_utc(dados):
+    """Converte o índice para UTC e agrega por hora (média dos períodos de 15 minutos)."""
+    dados = dados.tz_convert("UTC")
+    dados = dados.resample("h").mean()
+    return dados
+
+
+def periodo_mes(ano: int, mes: int, hoje: date) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+    """Intervalo [inicio, fim) a pedir para o mês, em hora de Madrid,
+    ou None se ainda não houver nenhum dia completo desse mês."""
+
+    inicio = pd.Timestamp(year=ano, month=mes, day=1, tz="Europe/Madrid")
+    if mes == 12:
+        proximo_mes = pd.Timestamp(year=ano + 1, month=1, day=1, tz="Europe/Madrid")
+    else:
+        proximo_mes = pd.Timestamp(year=ano, month=mes + 1, day=1, tz="Europe/Madrid")
+
+    hoje_madrid = pd.Timestamp(hoje, tz="Europe/Madrid")
+    fim = min(proximo_mes, hoje_madrid)
+
+    if fim <= inicio:
+        return None
+
+    return inicio, fim
+
+
+def com_tentativas(funcao, tentativas: int = 4, espera: float = 10, dormir=time.sleep):
+    """Chama `funcao()`. Se falhar com um erro do servidor (5xx) ou de ligação,
+    espera e tenta outra vez, com esperas a dobrar. Erros 4xx não se repetem."""
+    for i in range(tentativas):
+        try:
+            return funcao()
+        except requests.exceptions.HTTPError as erro:
+            if erro.response.status_code < 500:
+                raise
+            ultimo_erro = erro
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as erro:
+            ultimo_erro = erro
+        if i < tentativas - 1:
+            dormir(espera * 2**i)
+        else:
+            raise ultimo_erro
+
+
+def descarregar_mes(cliente, pais: str, inicio: pd.Timestamp, fim: pd.Timestamp) -> pd.DataFrame:
+    """Preços e previsão de consumo de um país em [inicio, fim), por hora em UTC.
+    Colunas: time, preco, consumo_previsto, pais."""
+    precos = com_tentativas(lambda: cliente.query_day_ahead_prices(pais, start=inicio, end=fim))
+    previsao = com_tentativas(lambda: cliente.query_load_forecast(pais, start=inicio, end=fim))[
+        "Forecasted Load"
+    ]
+
+    precos = para_horario_utc(cortar_periodo(precos, inicio, fim))
+    previsao = para_horario_utc(cortar_periodo(previsao, inicio, fim))
+
+    df = pd.DataFrame({"preco": precos, "consumo_previsto": previsao})
+
+    df = df.rename_axis("time").reset_index()
+    df["pais"] = pais
+    return df
+
+
+def ficheiro_completo(caminho: Path, fim: pd.Timestamp) -> bool:
+    """True se o ficheiro existe e já tem a última hora antes de `fim`."""
+    if not caminho.exists():
+        return False
+
+    ultima_hora = fim.tz_convert("UTC") - pd.Timedelta(hours=1)
+
+    df = pd.read_parquet(caminho, columns=["time"])
+    return df["time"].max() >= ultima_hora
+
+
+if __name__ == "__main__":
+    load_dotenv()
+    cliente = EntsoePandasClient(api_key=os.environ["ENTSOE_API_KEY"])
+    hoje = date.today()
+    PASTA.mkdir(parents=True, exist_ok=True)
+
+    for pais in PAISES:
+        for ano in range(ANO_INICIO, hoje.year + 1):
+            for mes in range(1, 13):
+                periodo = periodo_mes(ano, mes, hoje)
+                if periodo is None:
+                    continue
+                inicio, fim = periodo
+
+                caminho = PASTA / f"{pais}_{ano}-{mes:02d}.parquet"
+                if ficheiro_completo(caminho, fim):
+                    print(f"{pais} {ano}-{mes:02d}: completo, a saltar")
+                    continue
+
+                print(f"{pais} {ano}-{mes:02d}: a descarregar...")
+                try:
+                    df = descarregar_mes(cliente, pais, inicio, fim)
+                except NoMatchingDataError:
+                    print("  sem dados na ENTSO-E, a saltar")
+                    continue
+
+                df.to_parquet(caminho, index=False)
+                print(f"  {len(df)} horas guardadas")
+                time.sleep(1)

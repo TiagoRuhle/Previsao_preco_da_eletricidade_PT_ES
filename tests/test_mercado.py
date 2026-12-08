@@ -4,7 +4,13 @@ import pandas as pd
 import pytest
 import requests
 
-from src.ingest.entsoe import com_tentativas, cortar_periodo, para_horario_utc, periodo_mes
+from src.ingest.mercado import (
+    com_tentativas,
+    cortar_periodo,
+    ficheiro_completo,
+    para_horario_utc,
+    periodo_mes,
+)
 
 
 def serie_15min():
@@ -137,3 +143,28 @@ def test_tentativas_nao_repete_erro_do_cliente():
     assert info.value.response.status_code == 401
     assert len(chamadas) == 1
     assert esperas == []
+
+
+def criar_parquet(caminho, ultima_hora):
+    """Cria um parquet pequeno cuja coluna time acaba em `ultima_hora`."""
+    horas = pd.date_range("2025-12-30", ultima_hora, freq="h", tz="UTC")
+    pd.DataFrame({"time": horas}).to_parquet(caminho, index=False)
+
+
+def test_mercado_ficheiro_completo(tmp_path):
+    caminho = tmp_path / "PT_2025-12.parquet"
+    fim = pd.Timestamp("2026-01-01", tz="Europe/Madrid")  # = 2025-12-31 23:00 UTC
+    criar_parquet(caminho, "2025-12-31 22:00")  # a última hora antes do fim
+    assert ficheiro_completo(caminho, fim)
+
+
+def test_mercado_ficheiro_incompleto(tmp_path):
+    caminho = tmp_path / "PT_2025-12.parquet"
+    fim = pd.Timestamp("2026-01-01", tz="Europe/Madrid")
+    criar_parquet(caminho, "2025-12-31 21:00")  # falta uma hora
+    assert not ficheiro_completo(caminho, fim)
+
+
+def test_mercado_ficheiro_inexistente(tmp_path):
+    fim = pd.Timestamp("2026-01-01", tz="Europe/Madrid")
+    assert not ficheiro_completo(tmp_path / "nao_existe.parquet", fim)
