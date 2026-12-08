@@ -44,11 +44,18 @@ Perguntas a responder:
 ## Estrutura
 
 ```
-src/ingest/   scripts de ingestão, um por fonte
-tests/        testes automáticos (pytest)
-notebooks/    exploração
-data/         dados descarregados (fora do Git)
+src/
+  ingest/       descarregar os dados, um ficheiro por fonte
+  features/     preparar features (por exemplo, o calendário)
+  validation/   validar os dados descarregados
+tests/          os mesmos subdiretórios de src/, com os testes de cada ficheiro
+notebooks/      exploração
+data/           dados descarregados e processados (fora do Git)
 ```
+
+As pastas têm o nome da etapa do pipeline (em inglês) e os ficheiros o nome do conteúdo
+(em português): `ingest/mercado.py` descarrega os dados do mercado, `validation/mercado.py`
+valida-os.
 
 ## Instalação
 
