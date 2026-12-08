@@ -1,11 +1,9 @@
 from datetime import date
-from pathlib import Path
 
 import pandas as pd
 
-from src.ingest.mercado import periodo_mes
+from src.ingest.mercado import ANO_INICIO, PAISES, PASTA, periodo_mes
 
-PASTA = Path("data/raw/entsoe")
 PRECO_MIN = -500
 PRECO_MAX = 4000
 
@@ -51,8 +49,30 @@ def validar_mes(df: pd.DataFrame, inicio: pd.Timestamp, fim: pd.Timestamp) -> li
     return problemas
 
 
+def meses_esperados(paises: list[str], ano_inicio: int, hoje: date) -> list[str]:
+    """Nomes dos ficheiros que deviam existir, no formato 'PT_2026-01'."""
+    nomes = []
+    for pais in paises:
+        for ano in range(ano_inicio, hoje.year + 1):
+            for mes in range(1, 13):
+                if periodo_mes(ano, mes, hoje) is not None:
+                    nomes.append(f"{pais}_{ano}-{mes:02d}")
+    return nomes
+
+
+def ficheiros_em_falta(esperados: list[str], existentes: list[str]) -> list[str]:
+    """Os esperados que não existem, por ordem."""
+    existentes = set(existentes)
+    return [f for f in esperados if f not in existentes]
+
+
 if __name__ == "__main__":
     hoje = date.today()
+    existentes = [caminho.stem for caminho in PASTA.glob("*.parquet")]
+    em_falta = ficheiros_em_falta(meses_esperados(PAISES, ANO_INICIO, hoje), existentes)
+    if em_falta:
+        print(f"{len(em_falta)} ficheiros em falta: {', '.join(em_falta[:5])}...")
+
     for caminho in sorted(PASTA.glob("*.parquet")):
         pais, ano_mes = caminho.stem.split("_")
         ano, mes = (int(x) for x in ano_mes.split("-"))
