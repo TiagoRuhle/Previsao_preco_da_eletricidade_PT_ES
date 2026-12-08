@@ -1,6 +1,8 @@
+from datetime import date
+
 import pandas as pd
 
-from src.ingest.entsoe import cortar_periodo, para_horario_utc
+from src.ingest.entsoe import cortar_periodo, para_horario_utc, periodo_mes
 
 
 def serie_15min():
@@ -43,3 +45,35 @@ def test_cortar_compara_fusos_diferentes():
     inicio = pd.Timestamp("2025-01-01 00:00", tz="Europe/Madrid")
     fim = pd.Timestamp("2025-02-01 00:00", tz="Europe/Madrid")
     assert len(cortar_periodo(serie, inicio, fim)) == 0
+
+
+def test_periodo_mes_passado():
+    inicio, fim = periodo_mes(2025, 1, hoje=date(2026, 12, 7))
+    assert inicio == pd.Timestamp("2025-01-01", tz="Europe/Madrid")
+    assert fim == pd.Timestamp("2025-02-01", tz="Europe/Madrid")
+
+
+def test_periodo_mes_atual():
+    inicio, fim = periodo_mes(2026, 12, hoje=date(2026, 12, 7))
+    assert inicio == pd.Timestamp("2026-12-01", tz="Europe/Madrid")
+    assert fim == pd.Timestamp("2026-12-07", tz="Europe/Madrid")
+
+
+def test_periodo_dezembro_passa_para_janeiro():
+    inicio, fim = periodo_mes(2025, 12, hoje=date(2026, 1, 7))
+    assert inicio == pd.Timestamp("2025-12-01", tz="Europe/Madrid")
+    assert fim == pd.Timestamp("2026-01-01", tz="Europe/Madrid")
+
+
+def test_periodo_mes_em_utc():
+    inicio, _ = periodo_mes(2025, 1, hoje=date(2026, 12, 7))
+    assert inicio.tz_convert("UTC") == pd.Timestamp("2024-12-31 23:00", tz="UTC")
+
+
+def test_periodo_mes_futuro():
+    assert periodo_mes(2026, 12, hoje=date(2025, 1, 7)) is None
+
+
+def test_periodo_mes_dia_1_sem_dados():
+    # no dia 1 ainda não há nenhum dia completo do mês
+    assert periodo_mes(2026, 12, hoje=date(2026, 12, 1)) is None
