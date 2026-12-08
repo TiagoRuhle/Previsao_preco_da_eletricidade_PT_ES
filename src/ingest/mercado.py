@@ -95,7 +95,7 @@ def ficheiro_completo(caminho: Path, fim: pd.Timestamp) -> bool:
 
 if __name__ == "__main__":
     load_dotenv()
-    cliente = EntsoePandasClient(api_key=os.environ["ENTSOE_API_KEY"])
+    cliente = EntsoePandasClient(api_key=os.environ["ENTSOE_API_KEY"], timeout=120)
     hoje = date.today()
     PASTA.mkdir(parents=True, exist_ok=True)
 
