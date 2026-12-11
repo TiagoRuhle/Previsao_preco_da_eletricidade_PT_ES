@@ -26,12 +26,59 @@ Perguntas a responder:
 - [x] Feriados nacionais de Portugal e Espanha
 - [x] Tabela de calendário horária (hora local de PT e ES, feriados)
 - [x] Preços e previsão de consumo (ENTSO-E), 2021 até hoje
-- [x] Testes automáticos e CI
-- [ ] Validação dos dados
-- [ ] Tabela horária com todas as fontes juntas
-- [ ] Análise exploratória
+- [x] Validação dos dados do mercado
+- [x] Tabela horária com todas as fontes juntas
+- [x] Análise exploratória
 - [ ] Modelo de previsão
 - [ ] Execução diária automática e dashboard
+
+
+## Resultados da exploração
+
+Análise completa nos notebooks `03_exploracao_precos` e `04_fatores_do_preco`.
+
+### O que mexe no preço
+
+| Fator | Efeito no preço | Como foi medido |
+|---|---|---|
+| Vento | ~43 €/MWh | Do decil 4 para o 10 de vento |
+| Sol | ~37 €/MWh | Às 14h, do dia mais nublado para o mais limpo |
+| Feriado em PT e ES | ~29 €/MWh | Contra dias úteis do mesmo ano, mês e hora |
+| Domingo | ~23 €/MWh | Contra dias úteis, à mesma hora |
+| Temperatura | ~6–14 €/MWh | ±3 °C em relação à média do mês |
+| Feriado só em Portugal | ~0 €/MWh | Portugal pesa pouco no mercado ibérico |
+
+### Principais conclusões
+
+- **O dia tem a forma de uma "curva do pato"**: o preço é mínimo às 14–15h de Madrid (sol
+  máximo) e máximo às 20–21h. O meio-dia passou de 80% do preço do fim da tarde em 2021
+  para 20% em 2026, com o crescimento da potência solar instalada.
+- **A primavera é a estação mais barata** em todos os anos exceto 2022. Não há uma estação
+  sempre mais cara, mas os meses mais caros de cada ano são quase sempre de inverno.
+- **Os preços negativos só aparecem desde abril de 2024** e estão a ficar mais frequentes:
+  196 horas em 2024, 200 em 2025 e 636 em 2026.
+- **O efeito do vento não é linear**: é quase nulo com vento fraco e acelera acima dos
+  25 km/h.
+- **O efeito do sol é maior no inverno**, quando substitui centrais a gás, do que na
+  primavera, quando o preço já é baixo.
+- **A temperatura atua através do consumo**, com uma forma de U (mínimo por volta dos 18 °C).
+- **O mercado mudou de regime várias vezes**: a crise do gás triplicou o preço médio, e o
+  mecanismo ibérico (junho de 2022 a dezembro de 2023) baixou-o para perto do nível atual.
+
+### Lições de método
+
+- **Comparar só situações iguais.** Comparando todas as horas, metade do "efeito do sol" era
+  a diferença entre o dia e a noite. Comparando com todos os dias úteis do ano, os feriados
+  só em Espanha pareciam 27 €/MWh mais caros; com o mesmo ano, mês e hora, ficam 6 €/MWh
+  mais baratos.
+- **Olhar ano a ano antes de concluir.** O "outono mais caro" da média vinha quase todo de
+  2021 e 2026.
+
+### Implicações para o modelo
+
+- Um modelo **não linear** (por exemplo, LightGBM), porque os efeitos dependem do contexto.
+- A testar: **treinar só com dados recentes ou com todos**, e acrescentar o **preço do gás**.
+- A avaliação tem de ser feita com os **dados mais recentes**.
 
 ## Fontes de dados
 
