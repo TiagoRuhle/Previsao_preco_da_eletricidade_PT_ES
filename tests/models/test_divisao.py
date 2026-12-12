@@ -28,7 +28,6 @@ def test_teste_e_desenvolvimento_nao_se_sobrepoem():
 
 def test_numero_de_dobras():
     tabela = tabela_falsa()
-    dobras = dobras_mensais(tabela["time"], INICIO, FIM)
     n_dobras = len(dobras_mensais(tabela["time"], INICIO, FIM))
     assert n_dobras == 11
 

@@ -59,3 +59,15 @@
   preços negativos.
 - **O teste só se usa no fim.** Todas as escolhas (features, modelo, parâmetros) são feitas
   com a validação.
+
+## Métricas
+
+- **MAE** (erro absoluto médio, em €/MWh): a métrica principal.
+- **RMSE** (em €/MWh): para ver se há erros muito grandes.
+- **Melhoria em relação à baseline**: `1 − MAE do modelo / MAE da baseline`. O objetivo é
+  pelo menos 20%.
+- **MAE por grupo**: por hora do dia, por mês e nas horas de preço negativo.
+- **Não se usa o erro percentual (MAPE)**: com preços perto de zero ou negativos, dá valores
+  absurdos (um erro de 5 €/MWh num preço de 0,5 €/MWh dá 1 000%).
+- **Valores em falta param o cálculo**, em vez de serem ignorados: assim, todos os modelos
+  são comparados exatamente nas mesmas horas.
