@@ -45,3 +45,17 @@
 - **Abordagem direta:** um modelo para cada horizonte, cada um só com a informação
   disponível para o seu horizonte.
 - **Resultado esperado:** o erro aumenta com o horizonte. O objetivo é medir quanto.
+
+## Divisão dos dados
+
+| Período | Papel |
+|---|---|
+| 2021-01 → 2024-12 | Só treino |
+| 2025-01 → 2025-11 | Validação, mês a mês (o treino de cada mês usa tudo o que vem antes) |
+| 2025-12 → fim dos dados | Teste: usado uma única vez, para avaliar o modelo final |
+
+- **A divisão é cronológica**, pela hora de Madrid: nunca há dados do futuro no treino.
+- **O teste tem 12 meses**, para cobrir todas as estações, incluindo a primavera, com os
+  preços negativos.
+- **O teste só se usa no fim.** Todas as escolhas (features, modelo, parâmetros) são feitas
+  com a validação.
