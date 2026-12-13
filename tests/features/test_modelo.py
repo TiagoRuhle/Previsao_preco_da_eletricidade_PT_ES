@@ -1,6 +1,12 @@
 import pandas as pd
 
-from src.features.modelo import dia_de_madrid, media_7_dias, media_dia_anterior, preco_passado
+from src.features.modelo import (
+    construir_features,
+    dia_de_madrid,
+    media_7_dias,
+    media_dia_anterior,
+    preco_passado,
+)
 from src.models.divisao import FUSO
 
 
@@ -76,3 +82,85 @@ def test_media_7_dias_sem_dias_suficientes():
     resultado = media_7_dias(precos)
     meio_dia_do_dia_6 = pd.Timestamp("2025-03-07 12:00", tz=FUSO)
     assert pd.isna(resultado.loc[meio_dia_do_dia_6])
+
+
+def tabela_falsa(inicio: str, dias: int) -> pd.DataFrame:
+    """Uma tabela horária com PT e ES, só com as colunas que a construir_features usa.
+    Os preços de PT valem o número do dia; os de ES valem mais 1000, para se distinguirem."""
+    precos = precos_por_dia(inicio, dias)
+    partes = []
+    for pais, extra, consumo in [("PT", 0, 100.0), ("ES", 1000, 500.0)]:
+        partes.append(
+            pd.DataFrame(
+                {
+                    "time": precos.index,
+                    "pais": pais,
+                    "preco": precos.to_numpy() + extra,
+                    "consumo_previsto": consumo,
+                    "hora_es": 0,
+                    "dia_semana_es": 0,
+                    "mes": 3,
+                    "feriado_pt": False,
+                    "feriado_es": False,
+                    "wind_speed_100m_lisboa": 10.0,
+                    "wind_speed_100m_madrid": 20.0,
+                    "shortwave_radiation_lisboa": 100.0,
+                    "shortwave_radiation_madrid": 300.0,
+                    "temperature_2m_lisboa": 15.0,
+                    "temperature_2m_madrid": 25.0,
+                }
+            )
+        )
+    return pd.concat(partes, ignore_index=True)
+
+
+def test_construir_features_uma_linha_por_hora():
+    tabela = tabela_falsa("2025-03-01", 10)
+    features = construir_features(tabela)
+    # Verificar: uma linha por hora de PT, ou seja, 240 (e não 480, que seriam PT e ES juntos).
+    assert len(features) == 10 * 24
+    # Cada hora aparece uma só vez.
+    assert features["time"].is_unique
+    # A coluna pais desaparece: a tabela de features é só de Portugal.
+    assert "pais" not in features.columns
+
+
+def test_construir_features_usa_os_precos_de_pt():
+    tabela = tabela_falsa("2025-03-01", 10)
+    features = construir_features(tabela)
+    hora = pd.Timestamp("2025-03-09 12:00", tz=FUSO)
+    valor = features.loc[features["time"] == hora, "media_dia_anterior"].item()
+    assert valor == 7
+
+
+def test_construir_features_consumos():
+    tabela = tabela_falsa("2025-03-01", 10)
+    features = construir_features(tabela)
+    assert (features["consumo_es"] == 500).all()
+    assert (features["consumo_pt"] == 100).all()
+
+
+def test_construir_features_meteorologia():
+    tabela = tabela_falsa("2025-03-01", 10)
+    features = construir_features(tabela)
+    assert (features["vento"] == 15).all()
+    assert (features["sol"] == 200).all()
+    assert (features["temperatura"] == 20).all()
+
+
+def test_construir_features_sem_leakage():
+    # Se os preços do dia D mudarem, nenhuma feature do dia D pode mudar.
+    # Se alguma mudar, é porque usa preços de D, que às 11h de D−1 ainda não se conhecem.
+    tabela = tabela_falsa("2025-03-01", 10)
+    ultimo_dia = pd.Timestamp("2025-03-10", tz=FUSO)
+
+    alterada = tabela.copy()
+    mudar = (alterada["pais"] == "PT") & (alterada["time"] >= ultimo_dia)
+    alterada.loc[mudar, "preco"] = 9999
+
+    antes = construir_features(tabela)
+    depois = construir_features(alterada)
+
+    antes = antes[antes["time"] >= ultimo_dia].drop(columns="preco")
+    depois = depois[depois["time"] >= ultimo_dia].drop(columns="preco")
+    pd.testing.assert_frame_equal(antes, depois)

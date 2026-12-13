@@ -1,7 +1,20 @@
+from pathlib import Path
+
 import pandas as pd
 
 from src.models.baselines import deslocar
 from src.models.divisao import FUSO
+
+ENTRADA = Path("data/processed/tabela_horaria.parquet")
+SAIDA = Path("data/processed/features.parquet")
+
+CALENDARIO = ["hora_es", "dia_semana_es", "mes", "feriado_pt", "feriado_es"]
+DESFASAMENTOS = [24, 48, 168]
+METEOROLOGIA = {
+    "vento": "wind_speed_100m",
+    "sol": "shortwave_radiation",
+    "temperatura": "temperature_2m",
+}
 
 
 def preco_passado(precos: pd.Series, horas: int) -> pd.Series:
@@ -41,3 +54,36 @@ def media_7_dias(precos: pd.Series) -> pd.Series:
     """Para cada hora do dia D, a média dos preços dos 7 dias de D−7 a D−1."""
     medias = medias_diarias(precos).rolling("7D", min_periods=7).mean()
     return valor_do_dia_anterior(medias, precos.index)
+
+
+def media_dos_locais(tabela: pd.DataFrame, variavel: str) -> pd.Series:
+    """A média de uma variável meteorológica nos 7 locais, para cada hora."""
+    colunas = tabela.filter(regex=f"^{variavel}_")
+    return colunas.mean(axis=1)
+
+
+def construir_features(tabela: pd.DataFrame) -> pd.DataFrame:
+    """A tabela de features do modelo: uma linha por hora de Portugal, com o preço como alvo."""
+    pt = tabela[tabela["pais"] == "PT"].set_index("time").sort_index()
+    es = tabela[tabela["pais"] == "ES"].set_index("time").sort_index()
+    precos = pt["preco"]
+
+    features = pt[CALENDARIO].copy()
+    for horas in DESFASAMENTOS:
+        features[f"preco_{horas}h"] = preco_passado(precos, horas)
+    features["media_dia_anterior"] = media_dia_anterior(precos)
+    features["media_7_dias"] = media_7_dias(precos)
+    features["consumo_pt"] = pt["consumo_previsto"]
+    features["consumo_es"] = es["consumo_previsto"].reindex(pt.index)
+    for nome, variavel in METEOROLOGIA.items():
+        features[nome] = media_dos_locais(pt, variavel)
+    features["preco"] = precos
+    return features.reset_index()
+
+
+if __name__ == "__main__":
+    tabela = pd.read_parquet(ENTRADA)
+    features = construir_features(tabela)
+    features.to_parquet(SAIDA, index=False)
+    print(features.shape)
+    print(features.isna().sum())
