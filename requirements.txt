@@ -6,3 +6,4 @@ entsoe-py==0.8.1
 python-dotenv==1.2.4
 duckdb==2.0.1
 matplotlib==3.11.2
+scikit-learn==1.9.1
