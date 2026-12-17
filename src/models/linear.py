@@ -3,8 +3,8 @@ from pathlib import Path
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
-from src.models.divisao import INICIO_TESTE, INICIO_VALIDACAO, dobras_mensais
 from src.models.metricas import mae, melhoria, rmse
+from src.models.validacao import validar
 
 ENTRADA = Path("data/processed/features.parquet")
 ALVO = "preco"
@@ -23,31 +23,14 @@ def preparar(features: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame, pd.Series
     return tempos, X, y
 
 
-def validar(tempos: pd.Series, X: pd.DataFrame, y: pd.Series) -> pd.DataFrame:
-    """Para cada mês de validação, treina com todas as horas anteriores e prevê esse mês.
-    Devolve uma tabela com a hora, o preço real, o previsto e a baseline igual a ontem."""
-    partes = []
-    for treino, validacao in dobras_mensais(tempos, INICIO_VALIDACAO, INICIO_TESTE):
-        modelo = LinearRegression()
-        modelo.fit(X[treino], y[treino])
-        previsto = modelo.predict(X[validacao])
-        partes.append(
-            pd.DataFrame(
-                {
-                    "time": tempos[validacao],
-                    "real": y[validacao],
-                    "previsto": previsto,
-                    "ontem": X.loc[validacao, "preco_24h"],
-                }
-            )
-        )
-    return pd.concat(partes, ignore_index=True)
-
-
 if __name__ == "__main__":
+    """Para cada mês de validação, cria um modelo novo com `criar_modelo()`, treina-o com
+    todas as horas anteriores e prevê esse mês. Serve para qualquer modelo com fit e predict.
+    Devolve uma tabela com a hora, o preço real, o previsto e a baseline igual a ontem."""
+
     features = pd.read_parquet(ENTRADA)
     tempos, X, y = preparar(features)
-    resultado = validar(tempos, X, y)
+    resultado = validar(tempos, X, y, criar_modelo=LinearRegression)
 
     mae_modelo = mae(resultado["real"], resultado["previsto"])
     mae_ontem = mae(resultado["real"], resultado["ontem"])
