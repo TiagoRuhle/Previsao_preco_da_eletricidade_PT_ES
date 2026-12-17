@@ -41,4 +41,4 @@ if __name__ == "__main__":
     print(f"Horas avaliadas: {len(resultado)}")
     print(f"Regressão linear: MAE {mae_modelo:.2f}, RMSE {rmse_modelo:.2f}")
     print(f"Igual a ontem:    MAE {mae_ontem:.2f}, RMSE {rmse_ontem:.2f}")
-    print(f"Melhoria: {melhoria(mae_modelo, mae_ontem):.1%}")
+    print(f"Melhoria: {ganho:.1%}")
