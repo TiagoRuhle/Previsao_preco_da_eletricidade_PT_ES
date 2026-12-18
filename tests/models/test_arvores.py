@@ -1,6 +1,7 @@
 import pandas as pd
 
 from src.models.arvores import criar_lightgbm, preparar
+from src.models.divisao import FUSO
 
 
 def features_falsas() -> pd.DataFrame:
@@ -11,6 +12,8 @@ def features_falsas() -> pd.DataFrame:
             "hora_es": [0, 1, 2],
             "dia_semana_es": [5, 5, 5],
             "mes": [3, 3, 3],
+            "feriado_pt": [False, False, False],
+            "consumo_pt": [5000.0, 5000.0, 5000.0],
             "preco_24h": [10.0, float("nan"), 30.0],
             "preco": [100.0, 200.0, float("nan")],
         }
@@ -51,3 +54,24 @@ def test_criar_lightgbm_e_reprodutivel():
     segundo = criar_lightgbm().fit(X, y).predict(X)
 
     assert primeiro.tolist() == segundo.tolist()
+
+
+def test_preparar_tira_as_features_sem_uso():
+    tempos, X, y = preparar(features_falsas())
+    assert "mes" not in X.columns
+    tempos, X, y = preparar(features_falsas(), sem_uso=[])
+    assert "mes" in X.columns
+
+
+def test_preparar_fica_so_com_as_horas_desde_o_inicio_do_treino():
+    features = features_falsas()
+    features.loc[0, "time"] = pd.Timestamp("2022-06-01", tz="UTC")
+
+    # Por omissão, o treino começa em 2023: a linha 0 (de 2022) sai.
+    tempos, X, y = preparar(features)
+    assert 0 not in X.index
+    assert y.tolist() == [200.0]
+
+    # Com um início mais cedo, a linha 0 fica.
+    tempos, X, y = preparar(features, inicio_treino=pd.Timestamp("2022-01-01", tz=FUSO))
+    assert 0 in X.index

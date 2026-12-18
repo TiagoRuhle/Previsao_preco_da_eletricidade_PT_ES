@@ -1,18 +1,28 @@
 import pandas as pd
 from lightgbm import LGBMRegressor
 
+from src.models.divisao import FUSO
 from src.models.linear import ALVO, ENTRADA
 from src.models.metricas import mae, melhoria, rmse
 from src.models.validacao import validar
 
+INICIO_TREINO = pd.Timestamp("2023-01-01", tz=FUSO)
+SEM_USO = ["mes", "consumo_pt", "feriado_pt"]
 
-def preparar(features: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame, pd.Series]:
-    """Prepara a tabela de features para as árvores: só separa as horas, o X e o y.
+
+def preparar(
+    features: pd.DataFrame,
+    inicio_treino: pd.Timestamp = INICIO_TREINO,
+    sem_uso: list[str] = SEM_USO,
+) -> tuple[pd.Series, pd.DataFrame, pd.Series]:
+    """Prepara a tabela de features para as árvores: fica com as horas desde o início do treino,
+    tira as features sem uso, e separa as horas, o X e o y.
     As árvores aceitam valores em falta e as categorias como números."""
     com_alvo = features.dropna(subset=[ALVO])
-    tempos = com_alvo["time"]
-    y = com_alvo[ALVO]
-    X = com_alvo.drop(columns=["time", ALVO])
+    recentes = com_alvo[com_alvo["time"] >= inicio_treino]
+    tempos = recentes["time"]
+    y = recentes[ALVO]
+    X = recentes.drop(columns=["time", ALVO, *sem_uso])
     return tempos, X, y
 
 
