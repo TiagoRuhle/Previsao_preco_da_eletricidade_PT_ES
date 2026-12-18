@@ -1,6 +1,6 @@
 import pandas as pd
 
-from src.models.arvores import criar_lightgbm, preparar
+from src.models.arvores import PARAMETROS, criar_escolhido, criar_lightgbm, preparar
 from src.models.divisao import FUSO
 
 
@@ -75,3 +75,23 @@ def test_preparar_fica_so_com_as_horas_desde_o_inicio_do_treino():
     # Com um início mais cedo, a linha 0 fica.
     tempos, X, y = preparar(features, inicio_treino=pd.Timestamp("2022-01-01", tz=FUSO))
     assert 0 in X.index
+
+
+def test_criar_lightgbm_aceita_hiperparametros():
+    modelo = criar_lightgbm(n_estimators=50)
+    assert modelo.n_estimators == 50
+    # A semente fixa mantém-se.
+    assert modelo.random_state == 0
+
+
+def test_criar_lightgbm_deixa_mudar_a_semente():
+    # Antes da mudança, isto dava TypeError (o random_state chegava duas vezes).
+    modelo = criar_lightgbm(random_state=5)
+    assert modelo.random_state == 5
+
+
+def test_criar_escolhido_usa_os_hiperparametros_da_afinacao():
+    modelo = criar_escolhido()
+    assert modelo.learning_rate == PARAMETROS["learning_rate"]
+    assert modelo.n_estimators == PARAMETROS["n_estimators"]
+    assert modelo.random_state == 0
