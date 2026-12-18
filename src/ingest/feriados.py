@@ -1,11 +1,10 @@
-from pathlib import Path
-
 import holidays
 import pandas as pd
 
+from src.config import FERIADOS
+
 PAISES = ["PT", "ES"]
 ANOS = range(2021, 2028)
-CAMINHO = Path("data/raw/feriados.parquet")
 
 
 def feriados_pais(pais: str) -> pd.DataFrame:
@@ -23,6 +22,6 @@ if __name__ == "__main__":
     ano = pd.to_datetime(df["data"]).dt.year
     print(df.groupby(["pais", ano]).size().unstack())
 
-    CAMINHO.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(CAMINHO, index=False)
-    print(f"{len(df)} feriados guardados em {CAMINHO}")
+    FERIADOS.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(FERIADOS, index=False)
+    print(f"{len(df)} feriados guardados em {FERIADOS}")

@@ -1,6 +1,7 @@
 import pandas as pd
 
-FUSO = "Europe/Madrid"
+from src.config import FUSO
+
 INICIO_TESTE = pd.Timestamp("2025-12-01", tz=FUSO)
 INICIO_VALIDACAO = pd.Timestamp("2025-01-01", tz=FUSO)
 

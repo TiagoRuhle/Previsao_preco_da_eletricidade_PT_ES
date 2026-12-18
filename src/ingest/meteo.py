@@ -5,8 +5,9 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from src.config import PASTA_METEO
+
 URL = "https://archive-api.open-meteo.com/v1/archive"
-PASTA = Path("data/raw/meteo")
 VARIAVEIS = "temperature_2m,wind_speed_100m,precipitation,shortwave_radiation"
 
 LOCAIS = {
@@ -65,10 +66,10 @@ def resposta_para_df(resposta_json: list) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    PASTA.mkdir(parents=True, exist_ok=True)
+    PASTA_METEO.mkdir(parents=True, exist_ok=True)
 
     for ano in range(2021, date.today().year + 1):
-        caminho = PASTA / f"meteo_{ano}.parquet"
+        caminho = PASTA_METEO / f"meteo_{ano}.parquet"
 
         if ficheiro_completo(caminho, ano):
             print(f"{ano}: completo, a saltar")

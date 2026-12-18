@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 import requests
 
+from src.config import FUSO
 from src.ingest.mercado import (
     com_tentativas,
     cortar_periodo,
@@ -50,27 +51,27 @@ def test_cortar_compara_fusos_diferentes():
     # 23:00 de 31/1 em Lisboa é 00:00 de 1/2 em Madrid: pertence ao mês seguinte
     indice = pd.DatetimeIndex([pd.Timestamp("2025-01-31 23:00", tz="Europe/Lisbon")])
     serie = pd.Series([137.18], index=indice)
-    inicio = pd.Timestamp("2025-01-01 00:00", tz="Europe/Madrid")
-    fim = pd.Timestamp("2025-02-01 00:00", tz="Europe/Madrid")
+    inicio = pd.Timestamp("2025-01-01 00:00", tz=FUSO)
+    fim = pd.Timestamp("2025-02-01 00:00", tz=FUSO)
     assert len(cortar_periodo(serie, inicio, fim)) == 0
 
 
 def test_periodo_mes_passado():
     inicio, fim = periodo_mes(2025, 1, hoje=date(2026, 12, 7))
-    assert inicio == pd.Timestamp("2025-01-01", tz="Europe/Madrid")
-    assert fim == pd.Timestamp("2025-02-01", tz="Europe/Madrid")
+    assert inicio == pd.Timestamp("2025-01-01", tz=FUSO)
+    assert fim == pd.Timestamp("2025-02-01", tz=FUSO)
 
 
 def test_periodo_mes_atual():
     inicio, fim = periodo_mes(2026, 12, hoje=date(2026, 12, 7))
-    assert inicio == pd.Timestamp("2026-12-01", tz="Europe/Madrid")
-    assert fim == pd.Timestamp("2026-12-07", tz="Europe/Madrid")
+    assert inicio == pd.Timestamp("2026-12-01", tz=FUSO)
+    assert fim == pd.Timestamp("2026-12-07", tz=FUSO)
 
 
 def test_periodo_dezembro_passa_para_janeiro():
     inicio, fim = periodo_mes(2025, 12, hoje=date(2026, 1, 7))
-    assert inicio == pd.Timestamp("2025-12-01", tz="Europe/Madrid")
-    assert fim == pd.Timestamp("2026-01-01", tz="Europe/Madrid")
+    assert inicio == pd.Timestamp("2025-12-01", tz=FUSO)
+    assert fim == pd.Timestamp("2026-01-01", tz=FUSO)
 
 
 def test_periodo_mes_em_utc():
@@ -153,18 +154,18 @@ def criar_parquet(caminho, ultima_hora):
 
 def test_mercado_ficheiro_completo(tmp_path):
     caminho = tmp_path / "PT_2025-12.parquet"
-    fim = pd.Timestamp("2026-01-01", tz="Europe/Madrid")  # = 2025-12-31 23:00 UTC
+    fim = pd.Timestamp("2026-01-01", tz=FUSO)  # = 2025-12-31 23:00 UTC
     criar_parquet(caminho, "2025-12-31 22:00")  # a última hora antes do fim
     assert ficheiro_completo(caminho, fim)
 
 
 def test_mercado_ficheiro_incompleto(tmp_path):
     caminho = tmp_path / "PT_2025-12.parquet"
-    fim = pd.Timestamp("2026-01-01", tz="Europe/Madrid")
-    criar_parquet(caminho, "2025-12-31 21:00")  # falta uma hora
+    fim = pd.Timestamp("2026-01-01", tz=FUSO)
+    criar_parquet(caminho, "2025-12-31 21:00")
     assert not ficheiro_completo(caminho, fim)
 
 
 def test_mercado_ficheiro_inexistente(tmp_path):
-    fim = pd.Timestamp("2026-01-01", tz="Europe/Madrid")
+    fim = pd.Timestamp("2026-01-01", tz=FUSO)
     assert not ficheiro_completo(tmp_path / "nao_existe.parquet", fim)
