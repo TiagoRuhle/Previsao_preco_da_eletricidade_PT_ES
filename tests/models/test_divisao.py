@@ -1,8 +1,8 @@
 import pandas as pd
 
+from src.config import FUSO
 from src.models.divisao import dobras_mensais, separar_teste
 
-FUSO = "Europe/Madrid"
 INICIO = pd.Timestamp("2025-01-01", tz=FUSO)
 FIM = pd.Timestamp("2025-12-01", tz=FUSO)
 

@@ -2,12 +2,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.config import CALENDARIO, PASTA_MERCADO, PASTA_METEO, TABELA_HORARIA
+
 INSTANTANEAS = ["temperature_2m", "wind_speed_100m"]
 HORA_ANTERIOR = ["precipitation", "shortwave_radiation"]
-PASTA_MERCADO = Path("data/raw/entsoe")
-PASTA_METEO = Path("data/raw/meteo")
-CALENDARIO = Path("data/processed/calendario.parquet")
-SAIDA = Path("data/processed/tabela_horaria.parquet")
 
 
 def meteo_largo(meteo: pd.DataFrame) -> pd.DataFrame:
@@ -60,7 +58,7 @@ if __name__ == "__main__":
     )
 
     tabela = juntar(mercado, meteo, calendario)
-    tabela.to_parquet(SAIDA, index=False)
+    tabela.to_parquet(TABELA_HORARIA, index=False)
 
     print(f"{len(tabela)} linhas, {len(tabela.columns)} colunas")
     print(tabela.isna().sum()[lambda s: s > 0])

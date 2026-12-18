@@ -1,12 +1,7 @@
-from pathlib import Path
-
 import pandas as pd
 
+from src.config import FEATURES, FUSO, TABELA_HORARIA
 from src.models.baselines import deslocar
-from src.models.divisao import FUSO
-
-ENTRADA = Path("data/processed/tabela_horaria.parquet")
-SAIDA = Path("data/processed/features.parquet")
 
 CALENDARIO = ["hora_es", "dia_semana_es", "mes", "feriado_pt", "feriado_es"]
 DESFASAMENTOS = [24, 48, 168]
@@ -82,8 +77,8 @@ def construir_features(tabela: pd.DataFrame) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    tabela = pd.read_parquet(ENTRADA)
+    tabela = pd.read_parquet(TABELA_HORARIA)
     features = construir_features(tabela)
-    features.to_parquet(SAIDA, index=False)
+    features.to_parquet(FEATURES, index=False)
     print(features.shape)
     print(features.isna().sum())

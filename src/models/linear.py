@@ -1,13 +1,10 @@
-from pathlib import Path
-
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 
+from src.config import ALVO, FEATURES
 from src.models.metricas import mae, melhoria, rmse
 from src.models.validacao import validar
 
-ENTRADA = Path("data/processed/features.parquet")
-ALVO = "preco"
 CATEGORICAS = ["hora_es", "dia_semana_es", "mes"]
 
 
@@ -28,7 +25,7 @@ if __name__ == "__main__":
     todas as horas anteriores e prevê esse mês. Serve para qualquer modelo com fit e predict.
     Devolve uma tabela com a hora, o preço real, o previsto e a baseline igual a ontem."""
 
-    features = pd.read_parquet(ENTRADA)
+    features = pd.read_parquet(FEATURES)
     tempos, X, y = preparar(features)
     resultado = validar(tempos, X, y, criar_modelo=LinearRegression)
 

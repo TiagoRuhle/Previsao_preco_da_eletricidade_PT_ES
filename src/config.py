@@ -1,0 +1,18 @@
+"""As constantes partilhadas por vários módulos: o fuso do mercado, o alvo e os caminhos dos dados.
+As decisões de um só módulo (os parâmetros de um modelo, as datas da divisão) ficam nesse módulo."""
+
+from pathlib import Path
+
+FUSO = "Europe/Madrid"
+ALVO = "preco"
+
+RAIZ = Path(__file__).resolve().parents[1]
+DADOS_BRUTOS = RAIZ / "data" / "raw"
+DADOS_PROCESSADOS = RAIZ / "data" / "processed"
+
+PASTA_METEO = DADOS_BRUTOS / "meteo"
+PASTA_MERCADO = DADOS_BRUTOS / "entsoe"
+FERIADOS = DADOS_BRUTOS / "feriados.parquet"
+CALENDARIO = DADOS_PROCESSADOS / "calendario.parquet"
+TABELA_HORARIA = DADOS_PROCESSADOS / "tabela_horaria.parquet"
+FEATURES = DADOS_PROCESSADOS / "features.parquet"

@@ -2,7 +2,8 @@ from datetime import date
 
 import pandas as pd
 
-from src.ingest.mercado import ANO_INICIO, PAISES, PASTA, periodo_mes
+from src.config import PASTA_MERCADO
+from src.ingest.mercado import ANO_INICIO, PAISES, periodo_mes
 
 PRECO_MIN = -500
 PRECO_MAX = 4000
@@ -68,12 +69,12 @@ def ficheiros_em_falta(esperados: list[str], existentes: list[str]) -> list[str]
 
 if __name__ == "__main__":
     hoje = date.today()
-    existentes = [caminho.stem for caminho in PASTA.glob("*.parquet")]
+    existentes = [caminho.stem for caminho in PASTA_MERCADO.glob("*.parquet")]
     em_falta = ficheiros_em_falta(meses_esperados(PAISES, ANO_INICIO, hoje), existentes)
     if em_falta:
         print(f"{len(em_falta)} ficheiros em falta: {', '.join(em_falta[:5])}...")
 
-    for caminho in sorted(PASTA.glob("*.parquet")):
+    for caminho in sorted(PASTA_MERCADO.glob("*.parquet")):
         pais, ano_mes = caminho.stem.split("_")
         ano, mes = (int(x) for x in ano_mes.split("-"))
         inicio, fim = periodo_mes(ano, mes, hoje)

@@ -9,7 +9,8 @@ from dotenv import load_dotenv
 from entsoe import EntsoePandasClient
 from entsoe.exceptions import NoMatchingDataError
 
-PASTA = Path("data/raw/entsoe")
+from src.config import FUSO, PASTA_MERCADO
+
 PAISES = ["PT", "ES"]
 ANO_INICIO = 2021
 
@@ -31,13 +32,13 @@ def periodo_mes(ano: int, mes: int, hoje: date) -> tuple[pd.Timestamp, pd.Timest
     """Intervalo [inicio, fim) a pedir para o mês, em hora de Madrid,
     ou None se ainda não houver nenhum dia completo desse mês."""
 
-    inicio = pd.Timestamp(year=ano, month=mes, day=1, tz="Europe/Madrid")
+    inicio = pd.Timestamp(year=ano, month=mes, day=1, tz=FUSO)
     if mes == 12:
-        proximo_mes = pd.Timestamp(year=ano + 1, month=1, day=1, tz="Europe/Madrid")
+        proximo_mes = pd.Timestamp(year=ano + 1, month=1, day=1, tz=FUSO)
     else:
-        proximo_mes = pd.Timestamp(year=ano, month=mes + 1, day=1, tz="Europe/Madrid")
+        proximo_mes = pd.Timestamp(year=ano, month=mes + 1, day=1, tz=FUSO)
 
-    hoje_madrid = pd.Timestamp(hoje, tz="Europe/Madrid")
+    hoje_madrid = pd.Timestamp(hoje, tz=FUSO)
     fim = min(proximo_mes, hoje_madrid)
 
     if fim <= inicio:
@@ -97,7 +98,7 @@ if __name__ == "__main__":
     load_dotenv()
     cliente = EntsoePandasClient(api_key=os.environ["ENTSOE_API_KEY"], timeout=120)
     hoje = date.today()
-    PASTA.mkdir(parents=True, exist_ok=True)
+    PASTA_MERCADO.mkdir(parents=True, exist_ok=True)
 
     for pais in PAISES:
         for ano in range(ANO_INICIO, hoje.year + 1):
@@ -107,7 +108,7 @@ if __name__ == "__main__":
                     continue
                 inicio, fim = periodo
 
-                caminho = PASTA / f"{pais}_{ano}-{mes:02d}.parquet"
+                caminho = PASTA_MERCADO / f"{pais}_{ano}-{mes:02d}.parquet"
                 if ficheiro_completo(caminho, fim):
                     print(f"{pais} {ano}-{mes:02d}: completo, a saltar")
                     continue

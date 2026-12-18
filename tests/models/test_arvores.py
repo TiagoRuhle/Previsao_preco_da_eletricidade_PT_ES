@@ -1,7 +1,7 @@
 import pandas as pd
 
+from src.config import FUSO
 from src.models.arvores import PARAMETROS, criar_escolhido, criar_lightgbm, preparar
-from src.models.divisao import FUSO
 
 
 def features_falsas() -> pd.DataFrame:

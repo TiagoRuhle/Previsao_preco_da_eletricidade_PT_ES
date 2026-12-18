@@ -2,10 +2,11 @@ from datetime import date
 
 import pandas as pd
 
+from src.config import FUSO
 from src.validation.mercado import ficheiros_em_falta, meses_esperados, validar_mes
 
-INICIO = pd.Timestamp("2025-01-01", tz="Europe/Madrid")
-FIM = pd.Timestamp("2025-01-02", tz="Europe/Madrid")  # um só dia: 24 horas
+INICIO = pd.Timestamp("2025-01-01", tz=FUSO)
+FIM = pd.Timestamp("2025-01-02", tz=FUSO)
 
 
 def dia_valido():

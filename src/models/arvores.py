@@ -1,8 +1,7 @@
 import pandas as pd
 from lightgbm import LGBMRegressor
 
-from src.models.divisao import FUSO
-from src.models.linear import ALVO, ENTRADA
+from src.config import ALVO, FEATURES, FUSO
 from src.models.metricas import mae, melhoria, rmse
 from src.models.validacao import validar
 
@@ -40,7 +39,7 @@ def criar_escolhido() -> LGBMRegressor:
 
 
 if __name__ == "__main__":
-    features = pd.read_parquet(ENTRADA)
+    features = pd.read_parquet(FEATURES)
     tempos, X, y = preparar(features)
     resultado = validar(tempos, X, y, criar_modelo=criar_escolhido)
     comuns = resultado.dropna(subset=["ontem"])
