@@ -8,6 +8,7 @@ from src.models.validacao import validar
 
 INICIO_TREINO = pd.Timestamp("2023-01-01", tz=FUSO)
 SEM_USO = ["mes", "consumo_pt", "feriado_pt"]
+PARAMETROS = {"learning_rate": 0.05, "n_estimators": 200}
 
 
 def preparar(
@@ -26,15 +27,22 @@ def preparar(
     return tempos, X, y
 
 
-def criar_lightgbm() -> LGBMRegressor:
-    """Um LightGBM com os parâmetros por omissão, uma semente fixa e sem mensagens."""
-    return LGBMRegressor(random_state=0, verbose=-1)
+def criar_lightgbm(**parametros) -> LGBMRegressor:
+    """Um LightGBM com os hiperparâmetros dados (os outros ficam nos valores por omissão),
+    com a semente 0 e sem mensagens, a não ser que se peça outra coisa."""
+    escolhidos = {"random_state": 0, "verbose": -1, **parametros}
+    return LGBMRegressor(**escolhidos)
+
+
+def criar_escolhido() -> LGBMRegressor:
+    """O LightGBM escolhido na afinação (passo 32)."""
+    return criar_lightgbm(**PARAMETROS)
 
 
 if __name__ == "__main__":
     features = pd.read_parquet(ENTRADA)
     tempos, X, y = preparar(features)
-    resultado = validar(tempos, X, y, criar_modelo=criar_lightgbm)
+    resultado = validar(tempos, X, y, criar_modelo=criar_escolhido)
     comuns = resultado.dropna(subset=["ontem"])
 
     mae_modelo = mae(comuns["real"], comuns["previsto"])
