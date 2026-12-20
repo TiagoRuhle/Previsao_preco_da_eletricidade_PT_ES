@@ -44,3 +44,16 @@ def test_validar_preve_com_o_x_previsao():
     # O modelo treinou com o X (preço = 2 × x + 1) e previu com x + 1: a previsão sobe 2.
     diferenca = resultado["previsto"] - resultado["real"]
     assert diferenca.tolist() == pytest.approx([2.0] * len(resultado))
+
+
+def test_validar_com_outro_periodo():
+    tempos, X, y = dados_lineares()
+    resultado = validar(
+        tempos,
+        X,
+        y,
+        criar_modelo=LinearRegression,
+        inicio=pd.Timestamp("2025-10-01", tz=FUSO),
+        fim=pd.Timestamp("2025-12-01", tz=FUSO),
+    )
+    assert len(resultado) == 61
