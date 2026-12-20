@@ -6,6 +6,7 @@ from src.features.modelo import (
     media_7_dias,
     media_dia_anterior,
     preco_passado,
+    trocar_meteorologia,
 )
 from src.models.divisao import FUSO
 
@@ -164,3 +165,61 @@ def test_construir_features_sem_leakage():
     antes = antes[antes["time"] >= ultimo_dia].drop(columns="preco")
     depois = depois[depois["time"] >= ultimo_dia].drop(columns="preco")
     pd.testing.assert_frame_equal(antes, depois)
+
+
+def meteo_falsa() -> pd.DataFrame:
+    """Meteorologia no formato longo, com 2 locais e 2 horas (as 13h e as 14h UTC de 1/3/2025).
+    O vento é 10 em Lisboa e 20 em Madrid; a temperatura é 15 e 25."""
+    horas = pd.date_range("2025-03-01 13:00", periods=2, freq="h", tz="UTC")
+    partes = []
+    for local, vento, temperatura in [("lisboa", 10.0, 15.0), ("madrid", 20.0, 25.0)]:
+        partes.append(
+            pd.DataFrame(
+                {
+                    "time": horas,
+                    "local": local,
+                    "temperature_2m": temperatura,
+                    "wind_speed_100m": vento,
+                    "precipitation": 0.0,
+                    "shortwave_radiation": 0.0,
+                }
+            )
+        )
+    return pd.concat(partes, ignore_index=True)
+
+
+def features_com_meteo() -> pd.DataFrame:
+    """Três horas de features, com a meteorologia antiga a 99, para se ver o que foi trocado."""
+    return pd.DataFrame(
+        {
+            "time": pd.date_range("2025-03-01 12:00", periods=3, freq="h", tz="UTC"),
+            "preco_24h": [1.0, 2.0, 3.0],
+            "vento": 99.0,
+            "sol": 99.0,
+            "temperatura": 99.0,
+            "preco": [10.0, 20.0, 30.0],
+        }
+    )
+
+
+def test_trocar_meteorologia_usa_a_media_dos_locais():
+    trocada = trocar_meteorologia(features_com_meteo(), meteo_falsa())
+    hora = pd.Timestamp("2025-03-01 13:00", tz="UTC")
+    linha = trocada[trocada["time"] == hora]
+    assert linha["vento"].item() == 15
+    assert linha["temperatura"].item() == 20
+
+
+def test_trocar_meteorologia_deixa_em_falta_as_horas_sem_meteo():
+    trocada = trocar_meteorologia(features_com_meteo(), meteo_falsa())
+    hora = pd.Timestamp("2025-03-01 12:00", tz="UTC")
+    linha = trocada[trocada["time"] == hora]
+    assert pd.isna(linha["vento"].item())
+
+
+def test_trocar_meteorologia_nao_mexe_no_resto():
+    features = features_com_meteo()
+    trocada = trocar_meteorologia(features, meteo_falsa())
+    assert trocada["preco_24h"].tolist() == [1.0, 2.0, 3.0]
+    assert trocada["preco"].tolist() == [10.0, 20.0, 30.0]
+    assert (features["vento"] == 99.0).all()
