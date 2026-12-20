@@ -5,12 +5,13 @@
 Previsão do preço horário da eletricidade no mercado diário ibérico (MIBEL) para o dia
 seguinte, e análise dos fatores que o fazem variar: vento, sol, temperatura, chuva e calendário.
 
-> **Resultado da versão 1:** no teste (dezembro de 2025 a dezembro de 2026), o modelo erra em
-> média **20,2 €/MWh**, contra 22,4 da regra "o preço de amanhã é igual ao de hoje" (melhoria
-> de **9,8%**). Na validação de 2025 a melhoria tinha sido de 23,7%: em 2026 o mercado mudou de
-> regime, com preços que triplicaram. A análise está na secção [Resultados](#resultados).
+> **Versão 1:** no teste (dezembro de 2025 a dezembro de 2026), o modelo erra em média
+> **20,2 €/MWh**, contra 22,4 da regra "o preço de amanhã é igual ao de hoje" (melhoria de
+> **9,8%**). Em 2026 o mercado mudou de regime, com preços que triplicaram.
 >
-> 🚧 **Versão 2 em desenvolvimento**: treinar com períodos de preços altos e com o preço do gás.
+> **Versão 2:** treinada desde 2021, para ver a crise de 2022, baixa o erro em 2026 para
+> **18,9 €/MWh** (melhoria de 15,5%). Como 2026 já foi usado para a escolher, este número é de
+> validação: o teste da versão 2 serão as previsões guardadas a partir de 2027.
 
 ## Objetivo
 
@@ -41,7 +42,7 @@ de D−1 e o que não se pode usar) está em [`docs/definicao_do_problema.md`](d
 - [x] Experiências, afinação e análise dos erros
 - [x] Meteorologia prevista em vez da real (sem leakage)
 - [x] Avaliação final no teste (versão 1)
-- [ ] Versão 2: treino com períodos de preços altos e com o preço do gás
+- [x] Versão 2: treino desde 2021, com a crise de 2022
 - [ ] Previsões a 2 e 3 dias
 - [ ] Execução diária automática e dashboard
 
@@ -97,6 +98,28 @@ A lição principal: **a validação só testa futuros parecidos com o passado.*
 calmo, e nele as features que mudam devagar (o mês, a chuva acumulada, o preço do gás) só
 serviam para o modelo decorar períodos. Num ano em que o nível do mercado muda, são
 exatamente essas que podiam ajudar. É a hipótese da versão 2.
+
+### Versão 2 (validação em 2026)
+
+O teste da versão 1 mostrou que o modelo não acompanhava os preços altos de 2026: nunca os
+tinha visto no treino. A versão 2 treina desde 2021, com a crise de 2022
+([notebook 15](notebooks/15_versao_2.ipynb)). Como não há previsões meteorológicas guardadas
+antes de 2024, treina com a meteorologia real e prevê com a prevista.
+
+| Modelo, em 2026 | MAE (€/MWh) | Melhoria sobre "igual a ontem" |
+|---|---|---|
+| Versão 1 (treino desde 2024) | 20,22 | 9,8% |
+| Treino desde 2023 | 20,56 | 8,2% |
+| **Versão 2 (treino desde 2021)** | **18,92** | **15,5%** |
+| + o preço do gás | 18,90 | 15,7% |
+| + o gás e uma marca do mecanismo ibérico | 18,77 | 16,2% |
+
+- **O ganho está nos meses caros**: entre julho e novembro, o bias passa de +6 a +20 €/MWh
+  para perto de zero. Nos meses calmos, a versão 2 é ligeiramente pior (cerca de 1 €/MWh).
+- **O gás e o mecanismo não entram**: melhoram menos de 0,2 €/MWh, de forma instável de mês
+  para mês, e o gás obrigaria a automatizar a descarga do MIBGAS.
+- **Estes números são de validação**: 2026 já tinha sido usado como teste da versão 1. O
+  teste da versão 2 serão as previsões guardadas pela execução diária, a partir de 2027.
 
 ### O que o modelo ainda não resolve
 
@@ -311,9 +334,5 @@ A CI corre os três comandos a cada push.
 
 ## Próximos passos
 
-- **Versão 2**: treinar desde 2021 ou 2023 com a meteorologia real (que, no passo 34, deu o
-  mesmo resultado que a prevista) e prever com a prevista, para o modelo ver a crise de 2022
-  e preços altos; e voltar a testar o preço do gás. O 2026 passa a ser a validação, e o teste
-  serão os primeiros meses de 2027.
 - **Previsões a 2 e 3 dias**, com as previsões meteorológicas feitas com mais antecedência.
 - **Execução diária automática** e um dashboard com as previsões e os erros.

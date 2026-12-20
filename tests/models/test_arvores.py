@@ -1,7 +1,8 @@
 import pandas as pd
+import pytest
 
 from src.config import FUSO
-from src.models.arvores import PARAMETROS, criar_escolhido, criar_lightgbm, preparar
+from src.models.arvores import PARAMETROS, criar_escolhido, criar_lightgbm, preparar, preparar_v2
 
 
 def features_falsas() -> pd.DataFrame:
@@ -95,3 +96,24 @@ def test_criar_escolhido_usa_os_hiperparametros_da_afinacao():
     assert modelo.learning_rate == PARAMETROS["learning_rate"]
     assert modelo.n_estimators == PARAMETROS["n_estimators"]
     assert modelo.random_state == 0
+
+
+def test_preparar_v2_treina_com_a_real_e_preve_com_a_prevista():
+    real = features_falsas()
+    real["vento"] = 1.0
+    prevista = features_falsas()
+    prevista["vento"] = 2.0
+
+    tempos, X, y, X_previsao = preparar_v2(real, prevista)
+
+    # O X de treino vem da real, e o de previsão da prevista, com as mesmas linhas.
+    assert (X["vento"] == 1.0).all()
+    assert (X_previsao["vento"] == 2.0).all()
+    assert X.index.equals(X_previsao.index)
+
+
+def test_preparar_v2_recusa_tabelas_com_horas_diferentes():
+    real = features_falsas()
+    prevista = features_falsas().drop(index=0)
+    with pytest.raises(ValueError):
+        preparar_v2(real, prevista)
