@@ -1,11 +1,11 @@
 import pandas as pd
 from lightgbm import LGBMRegressor
 
-from src.config import ALVO, FEATURES, FUSO
+from src.config import ALVO, FEATURES_PREVISTA, FUSO
 from src.models.metricas import mae, melhoria, rmse
 from src.models.validacao import validar
 
-INICIO_TREINO = pd.Timestamp("2023-01-01", tz=FUSO)
+INICIO_TREINO = pd.Timestamp("2024-02-18", tz=FUSO)
 SEM_USO = ["mes", "consumo_pt", "feriado_pt"]
 PARAMETROS = {"learning_rate": 0.05, "n_estimators": 200}
 
@@ -39,7 +39,7 @@ def criar_escolhido() -> LGBMRegressor:
 
 
 if __name__ == "__main__":
-    features = pd.read_parquet(FEATURES)
+    features = pd.read_parquet(FEATURES_PREVISTA)
     tempos, X, y = preparar(features)
     resultado = validar(tempos, X, y, criar_modelo=criar_escolhido)
     comuns = resultado.dropna(subset=["ontem"])

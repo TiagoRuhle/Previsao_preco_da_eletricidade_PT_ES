@@ -35,3 +35,12 @@ def test_validar_sem_leakage():
     depois = validar(tempos, X, alterado, criar_modelo=LinearRegression)
 
     assert antes["previsto"].tolist() == pytest.approx(depois["previsto"].tolist())
+
+
+def test_validar_preve_com_o_x_previsao():
+    tempos, X, y = dados_lineares()
+    X_previsao = X + 1
+    resultado = validar(tempos, X, y, criar_modelo=LinearRegression, X_previsao=X_previsao)
+    # O modelo treinou com o X (preço = 2 × x + 1) e previu com x + 1: a previsão sobe 2.
+    diferenca = resultado["previsto"] - resultado["real"]
+    assert diferenca.tolist() == pytest.approx([2.0] * len(resultado))
