@@ -21,27 +21,28 @@ LOCAIS = {
 }
 
 
-def periodo_ano(ano: int, hoje: date) -> tuple[date, date] | None:
-    """Devolve o período a descarregar para `ano`, ou None se ainda não houver dados."""
+def periodo_ano(ano: int, hoje: date, atraso: int = 7) -> tuple[date, date] | None:
+    """Devolve o período a descarregar para `ano`, ou None se ainda não houver dados.
+    O atraso é o nr de dias que a fonte demora a publicar os dados (7 no arquivo do Open-Meteo)."""
     inicio = date(ano, 1, 1)
-    fim = min(date(ano, 12, 31), hoje - timedelta(days=7))
+    fim = min(date(ano, 12, 31), hoje - timedelta(days=atraso))
     if fim < inicio:
         return None
     return inicio, fim
 
 
-def descarregar_ano(inicio: date, fim: date) -> pd.DataFrame:
+def descarregar_ano(inicio: date, fim: date, url: str = URL, sufixo: str = "") -> pd.DataFrame:
     params = {
         "latitude": ",".join(str(lat) for lat, lon in LOCAIS.values()),
         "longitude": ",".join(str(lon) for lat, lon in LOCAIS.values()),
         "start_date": inicio.isoformat(),
         "end_date": fim.isoformat(),
-        "hourly": VARIAVEIS,
+        "hourly": ",".join(f"{v}{sufixo}" for v in VARIAVEIS.split(",")),
         "timezone": "UTC",
     }
-    resposta = requests.get(URL, params=params, timeout=60)
+    resposta = requests.get(url, params=params, timeout=60)
     resposta.raise_for_status()
-    return resposta_para_df(resposta.json())
+    return resposta_para_df(resposta.json(), sufixo)
 
 
 def ficheiro_completo(caminho: Path, ano: int) -> bool:
@@ -52,7 +53,7 @@ def ficheiro_completo(caminho: Path, ano: int) -> bool:
     return df["time"].max() >= pd.Timestamp(f"{ano}-12-31 23:00", tz="UTC")
 
 
-def resposta_para_df(resposta_json: list) -> pd.DataFrame:
+def resposta_para_df(resposta_json: list, sufixo: str = "") -> pd.DataFrame:
     """Converte a resposta do Open-Meteo numa tabela longa: uma linha por hora e por local."""
     tabelas = []
     for nome, ponto in zip(LOCAIS.keys(), resposta_json, strict=True):
@@ -62,6 +63,7 @@ def resposta_para_df(resposta_json: list) -> pd.DataFrame:
 
     df = pd.concat(tabelas, ignore_index=True)
     df["time"] = pd.to_datetime(df["time"], utc=True)
+    df.columns = df.columns.str.removesuffix(sufixo)
     return df
 
 

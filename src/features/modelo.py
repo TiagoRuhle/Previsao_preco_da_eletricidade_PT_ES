@@ -1,6 +1,7 @@
 import pandas as pd
 
-from src.config import FEATURES, FUSO, TABELA_HORARIA
+from src.config import FEATURES, FEATURES_PREVISTA, FUSO, PASTA_METEO_PREVISTA, TABELA_HORARIA
+from src.features.tabela_horario import alinhar_com_o_mercado, ler_pasta, meteo_largo
 from src.models.baselines import deslocar
 
 CALENDARIO = ["hora_es", "dia_semana_es", "mes", "feriado_pt", "feriado_es"]
@@ -76,9 +77,34 @@ def construir_features(tabela: pd.DataFrame) -> pd.DataFrame:
     return features.reset_index()
 
 
+def meteorologia_por_hora(meteo: pd.DataFrame) -> pd.DataFrame:
+    """As features de meteorologia (a média dos 7 locais de cada variável) para cada hora,
+    já alinhadas com as horas do mercado. Serve para a meteorologia real e para a prevista.
+    O índice é a hora (time)."""
+    largo = meteo_largo(alinhar_com_o_mercado(meteo)).set_index("time")
+    return pd.DataFrame(
+        {nome: media_dos_locais(largo, variavel) for nome, variavel in METEOROLOGIA.items()}
+    )
+
+
+def trocar_meteorologia(features: pd.DataFrame, meteo: pd.DataFrame) -> pd.DataFrame:
+    """A mesma tabela de features, com as colunas da meteorologia calculadas a partir de outra
+    meteorologia (por exemplo, a prevista). As horas sem essa meteorologia ficam em falta."""
+    por_hora = meteorologia_por_hora(meteo).reindex(features["time"])
+    trocada = features.copy()
+    for nome in METEOROLOGIA:
+        trocada[nome] = por_hora[nome].to_numpy()
+    return trocada
+
+
 if __name__ == "__main__":
     tabela = pd.read_parquet(TABELA_HORARIA)
     features = construir_features(tabela)
     features.to_parquet(FEATURES, index=False)
     print(features.shape)
     print(features.isna().sum())
+    meteo_prevista = ler_pasta(PASTA_METEO_PREVISTA)
+    com_prevista = trocar_meteorologia(features, meteo_prevista)
+    com_prevista.to_parquet(FEATURES_PREVISTA, index=False)
+    print("Com a meteorologia prevista:")
+    print(com_prevista[list(METEOROLOGIA)].isna().sum())
