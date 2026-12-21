@@ -1,6 +1,6 @@
 import os
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -28,7 +28,9 @@ def para_horario_utc(dados):
     return dados
 
 
-def periodo_mes(ano: int, mes: int, hoje: date) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+def periodo_mes(
+    ano: int, mes: int, hoje: date, dias_a_frente: int = 0
+) -> tuple[pd.Timestamp, pd.Timestamp] | None:
     """Intervalo [inicio, fim) a pedir para o mês, em hora de Madrid,
     ou None se ainda não houver nenhum dia completo desse mês."""
 
@@ -39,7 +41,7 @@ def periodo_mes(ano: int, mes: int, hoje: date) -> tuple[pd.Timestamp, pd.Timest
         proximo_mes = pd.Timestamp(year=ano, month=mes + 1, day=1, tz=FUSO)
 
     hoje_madrid = pd.Timestamp(hoje, tz=FUSO)
-    fim = min(proximo_mes, hoje_madrid)
+    fim = min(proximo_mes, hoje_madrid + pd.DateOffset(days=dias_a_frente))
 
     if fim <= inicio:
         return None
@@ -67,17 +69,21 @@ def com_tentativas(funcao, tentativas: int = 4, espera: float = 10, dormir=time.
 
 def descarregar_mes(cliente, pais: str, inicio: pd.Timestamp, fim: pd.Timestamp) -> pd.DataFrame:
     """Preços e previsão de consumo de um país em [inicio, fim), por hora em UTC.
-    Colunas: time, preco, consumo_previsto, pais."""
-    precos = com_tentativas(lambda: cliente.query_day_ahead_prices(pais, start=inicio, end=fim))
+    Colunas: time, preco, consumo_previsto, pais. Nas horas ainda sem preço (por exemplo,
+    amanhã de manhã), o preço fica em falta."""
     previsao = com_tentativas(lambda: cliente.query_load_forecast(pais, start=inicio, end=fim))[
         "Forecasted Load"
     ]
-
-    precos = para_horario_utc(cortar_periodo(precos, inicio, fim))
     previsao = para_horario_utc(cortar_periodo(previsao, inicio, fim))
 
-    df = pd.DataFrame({"preco": precos, "consumo_previsto": previsao})
+    try:
+        precos = com_tentativas(lambda: cliente.query_day_ahead_prices(pais, start=inicio, end=fim))
+        precos = para_horario_utc(cortar_periodo(precos, inicio, fim))
+    except NoMatchingDataError:
+        # Ainda não há nenhum preço neste período (por exemplo, só amanhã): ficam em falta.
+        precos = pd.Series(index=previsao.index, dtype=float)
 
+    df = pd.DataFrame({"preco": precos, "consumo_previsto": previsao})
     df = df.rename_axis("time").reset_index()
     df["pais"] = pais
     return df
@@ -101,9 +107,9 @@ if __name__ == "__main__":
     PASTA_MERCADO.mkdir(parents=True, exist_ok=True)
 
     for pais in PAISES:
-        for ano in range(ANO_INICIO, hoje.year + 1):
+        for ano in range(ANO_INICIO, (hoje + timedelta(days=1)).year + 1):
             for mes in range(1, 13):
-                periodo = periodo_mes(ano, mes, hoje)
+                periodo = periodo_mes(ano, mes, hoje, dias_a_frente=2)
                 if periodo is None:
                     continue
                 inicio, fim = periodo

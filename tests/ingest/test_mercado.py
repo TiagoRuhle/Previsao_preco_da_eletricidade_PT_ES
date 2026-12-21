@@ -3,11 +3,13 @@ from datetime import date
 import pandas as pd
 import pytest
 import requests
+from entsoe.exceptions import NoMatchingDataError
 
 from src.config import FUSO
 from src.ingest.mercado import (
     com_tentativas,
     cortar_periodo,
+    descarregar_mes,
     ficheiro_completo,
     para_horario_utc,
     periodo_mes,
@@ -18,6 +20,51 @@ def serie_15min():
     """Duas horas de preços de 15 em 15 minutos, em hora de Lisboa."""
     indice = pd.date_range("2026-01-01 00:00", periods=8, freq="15min", tz="Europe/Lisbon")
     return pd.Series([10.0, 20.0, 30.0, 40.0, 1.0, 1.0, 1.0, 1.0], index=indice)
+
+
+def erro_http(codigo):
+    """Cria um erro HTTP falso com o código indicado."""
+    resposta = requests.Response()
+    resposta.status_code = codigo
+    return requests.exceptions.HTTPError(response=resposta)
+
+
+def funcao_que_falha(vezes, codigo=599):
+    """Devolve uma função que falha `vezes` vezes e depois devolve 'ok'.
+    Conta quantas vezes foi chamada em `chamadas`."""
+    chamadas = []
+
+    def funcao():
+        chamadas.append(1)
+        if len(chamadas) <= vezes:
+            raise erro_http(codigo)
+        return "ok"
+
+    return funcao, chamadas
+
+
+def criar_parquet(caminho, ultima_hora):
+    """Cria um parquet pequeno cuja coluna time acaba em `ultima_hora`."""
+    horas = pd.date_range("2025-12-30", ultima_hora, freq="h", tz="UTC")
+    pd.DataFrame({"time": horas}).to_parquet(caminho, index=False)
+
+
+class ClienteFalso:
+    """Imita o cliente da ENTSO-E: consumo de 1000 em todas as horas, e preços de 50,
+    ou nenhum preço (como de manhã, para amanhã)."""
+
+    def __init__(self, com_precos: bool):
+        self.com_precos = com_precos
+
+    def query_load_forecast(self, pais, start, end):
+        horas = pd.date_range(start, end, freq="h", inclusive="left")
+        return pd.DataFrame({"Forecasted Load": 1000.0}, index=horas)
+
+    def query_day_ahead_prices(self, pais, start, end):
+        if not self.com_precos:
+            raise NoMatchingDataError
+        horas = pd.date_range(start, end, freq="h", inclusive="left")
+        return pd.Series(50.0, index=horas)
 
 
 def test_horario_faz_a_media():
@@ -88,27 +135,6 @@ def test_periodo_mes_dia_1_sem_dados():
     assert periodo_mes(2026, 12, hoje=date(2026, 12, 1)) is None
 
 
-def erro_http(codigo):
-    """Cria um erro HTTP falso com o código indicado."""
-    resposta = requests.Response()
-    resposta.status_code = codigo
-    return requests.exceptions.HTTPError(response=resposta)
-
-
-def funcao_que_falha(vezes, codigo=599):
-    """Devolve uma função que falha `vezes` vezes e depois devolve 'ok'.
-    Conta quantas vezes foi chamada em `chamadas`."""
-    chamadas = []
-
-    def funcao():
-        chamadas.append(1)
-        if len(chamadas) <= vezes:
-            raise erro_http(codigo)
-        return "ok"
-
-    return funcao, chamadas
-
-
 def test_tentativas_sucesso_a_primeira():
     esperas = []
     funcao, chamadas = funcao_que_falha(0)
@@ -146,12 +172,6 @@ def test_tentativas_nao_repete_erro_do_cliente():
     assert esperas == []
 
 
-def criar_parquet(caminho, ultima_hora):
-    """Cria um parquet pequeno cuja coluna time acaba em `ultima_hora`."""
-    horas = pd.date_range("2025-12-30", ultima_hora, freq="h", tz="UTC")
-    pd.DataFrame({"time": horas}).to_parquet(caminho, index=False)
-
-
 def test_mercado_ficheiro_completo(tmp_path):
     caminho = tmp_path / "PT_2025-12.parquet"
     fim = pd.Timestamp("2026-01-01", tz=FUSO)  # = 2025-12-31 23:00 UTC
@@ -169,3 +189,33 @@ def test_mercado_ficheiro_incompleto(tmp_path):
 def test_mercado_ficheiro_inexistente(tmp_path):
     fim = pd.Timestamp("2026-01-01", tz=FUSO)
     assert not ficheiro_completo(tmp_path / "nao_existe.parquet", fim)
+
+
+def test_periodo_mes_com_dias_a_frente():
+    # A execução diária pede até ao fim de amanhã: hoje mais 2 dias.
+    _, fim = periodo_mes(2026, 12, hoje=date(2026, 12, 7), dias_a_frente=2)
+    assert fim == pd.Timestamp("2026-12-09", tz=FUSO)
+
+
+def test_periodo_no_fim_do_ano_pede_o_primeiro_dia_de_janeiro():
+    # A 31 de dezembro, amanhã é 1 de janeiro: o mês novo já tem um dia a pedir.
+    inicio, fim = periodo_mes(2027, 1, hoje=date(2026, 12, 31), dias_a_frente=2)
+    assert inicio == pd.Timestamp("2027-01-01", tz=FUSO)
+    assert fim == pd.Timestamp("2027-01-02", tz=FUSO)
+
+
+def test_descarregar_mes_sem_precos_guarda_o_consumo():
+    inicio = pd.Timestamp("2027-01-01", tz=FUSO)
+    fim = pd.Timestamp("2027-01-02", tz=FUSO)
+    df = descarregar_mes(ClienteFalso(com_precos=False), "ES", inicio, fim)
+    assert len(df) == 24
+    assert (df["consumo_previsto"] == 1000.0).all()
+    assert df["preco"].isna().all()
+
+
+def test_descarregar_mes_com_precos():
+    inicio = pd.Timestamp("2027-01-01", tz=FUSO)
+    fim = pd.Timestamp("2027-01-02", tz=FUSO)
+    df = descarregar_mes(ClienteFalso(com_precos=True), "ES", inicio, fim)
+    assert (df["preco"] == 50.0).all()
+    assert (df["consumo_previsto"] == 1000.0).all()
