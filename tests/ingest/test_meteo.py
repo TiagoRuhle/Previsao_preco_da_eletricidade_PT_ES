@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from src.ingest.meteo import LOCAIS, ficheiro_completo, periodo_ano, resposta_para_df
+from src.config import FUSO
 
 
 def criar_parquet(caminho, ultima_hora):
@@ -114,3 +115,16 @@ def test_resposta_com_local_em_falta_da_erro():
     resposta = resposta_falsa()[:-1]  # tira o último local
     with pytest.raises(ValueError):
         resposta_para_df(resposta)
+
+
+def test_periodo_ano_ate_amanha():
+    # Com atraso −1, o período vai até amanhã (a previsão para amanhã já existe).
+    _, fim = periodo_ano(2026, hoje=date(2026, 12, 6), atraso=-1)
+    assert fim == date(2026, 12, 7)
+    
+    
+def test_periodo_ano_no_fim_do_ano_pede_o_dia_seguinte():
+    # A 31 de dezembro, a previsão para amanhã já é do ano seguinte.
+    inicio, fim = periodo_ano(2027, hoje=date(2026, 12, 31), atraso=-1)
+    assert inicio == date(2027, 1, 1)
+    assert fim == date(2027, 1, 1)
