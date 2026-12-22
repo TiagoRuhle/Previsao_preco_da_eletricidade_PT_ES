@@ -13,6 +13,9 @@ from src.config import FUSO, PASTA_MERCADO
 
 PAISES = ["PT", "ES"]
 ANO_INICIO = 2021
+# A execução diária descarrega até ao fim de amanhã: os preços de hoje (já publicados)
+# e o consumo previsto de amanhã. Os preços de amanhã só saem às 13h de Madrid.
+DIAS_A_FRENTE = 2
 
 
 def cortar_periodo(dados, inicio: pd.Timestamp, fim: pd.Timestamp):
@@ -109,7 +112,7 @@ if __name__ == "__main__":
     for pais in PAISES:
         for ano in range(ANO_INICIO, (hoje + timedelta(days=1)).year + 1):
             for mes in range(1, 13):
-                periodo = periodo_mes(ano, mes, hoje, dias_a_frente=2)
+                periodo = periodo_mes(ano, mes, hoje, dias_a_frente=DIAS_A_FRENTE)
                 if periodo is None:
                     continue
                 inicio, fim = periodo
