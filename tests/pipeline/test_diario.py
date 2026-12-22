@@ -1,7 +1,20 @@
 import pandas as pd
 
 from src.config import FUSO
-from src.pipeline.diario import dia_a_prever
+from src.pipeline.diario import dia_a_prever, guardar_previsoes
+
+
+def previsoes_falsas(dia: str, previsto: float) -> pd.DataFrame:
+    """As previsões das duas versões para a meia-noite (UTC) de `dia`, todas com o mesmo valor."""
+    hora = pd.Timestamp(f"{dia} 00:00", tz="UTC")
+    return pd.DataFrame(
+        {
+            "feita_em": hora - pd.Timedelta(hours=14),
+            "time": [hora, hora],
+            "versao": ["v1", "v2"],
+            "previsto": [previsto, previsto],
+        }
+    )
 
 
 def test_dia_a_prever_a_meio_do_dia():
@@ -19,3 +32,38 @@ def test_dia_a_prever_na_noite_da_mudanca_de_hora():
     # Às 23h30 UTC de 28/3, em Madrid já é dia 29 (ainda na hora de inverno): amanhã é dia 30.
     agora = pd.Timestamp("2026-03-28 23:30", tz="UTC")
     assert dia_a_prever(agora) == pd.Timestamp("2026-03-30", tz=FUSO)
+
+
+def test_guardar_previsoes_nunca_reescreve_as_antigas(tmp_path):
+    caminho = tmp_path / "previsoes.csv"
+    guardar_previsoes(previsoes_falsas("2026-12-23", 100.0), caminho)
+
+    # A mesma hora e versão, com outro valor (como se o script corresse outra vez à tarde).
+    acrescentadas = guardar_previsoes(previsoes_falsas("2026-12-23", 999.0), caminho)
+
+    assert acrescentadas == 0
+    guardadas = pd.read_csv(caminho)
+    assert guardadas["previsto"].tolist() == [100.0, 100.0]
+
+
+def test_guardar_previsoes_cria_o_ficheiro(tmp_path):
+    # Preparar: um caminho numa pasta vazia, onde o ficheiro ainda não existe.
+    caminho = tmp_path / "previsoes.csv"
+
+    # Executar: guardar as previsões de um dia.
+    acrescentadas = guardar_previsoes(previsoes_falsas("2026-12-23", 100.0), caminho)
+
+    # Verificar: as 2 previsões (uma por versão) foram acrescentadas, e o ficheiro foi criado.
+    assert acrescentadas == 2
+    assert caminho.exists()
+    assert len(pd.read_csv(caminho)) == 2
+
+
+def test_guardar_previsoes_acrescenta_um_dia_novo(tmp_path):
+    caminho = tmp_path / "previsoes.csv"
+    guardar_previsoes(previsoes_falsas("2026-12-23", 100.0), caminho)
+
+    acrescentadas = guardar_previsoes(previsoes_falsas("2027-01-01", 100.0), caminho)
+
+    assert acrescentadas == 2
+    assert len(pd.read_csv(caminho)) == 4
