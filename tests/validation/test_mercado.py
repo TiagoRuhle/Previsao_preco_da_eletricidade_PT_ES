@@ -84,3 +84,28 @@ def test_ficheiros_a_mais_sao_ignorados():
     esperados = ["PT_2026-01"]
     existentes = ["PT_2026-01", "PT_2026-02"]  # um ficheiro que existe mas não era esperado
     assert ficheiros_em_falta(esperados, existentes) == []  # não se queixa do ficheiro a mais
+
+
+def test_precos_em_falta_depois_do_sem_preco_desde_sao_aceites():
+    # Das 20h em diante, os preços ainda não foram publicados: é normal.
+    df = dia_valido()
+    df.loc[20:, "preco"] = float("nan")
+    sem_preco_desde = df.loc[20, "time"]
+    assert validar_mes(df, INICIO, FIM, sem_preco_desde=sem_preco_desde) == []
+
+
+def test_precos_em_falta_antes_do_sem_preco_desde_sao_um_problema():
+    # O mesmo dia, mas agora os preços só podem faltar a partir das 21h:
+    # o das 20h devia existir.
+    df = dia_valido()
+    df.loc[20:, "preco"] = float("nan")
+    sem_preco_desde = df.loc[21, "time"]
+    assert validar_mes(df, INICIO, FIM, sem_preco_desde=sem_preco_desde) == [
+        "1 valores em falta em preco"
+    ]
+
+
+def test_meses_esperados_no_fim_do_ano_inclui_janeiro():
+    # A 31 de dezembro, a execução diária já pede o 1 de janeiro.
+    meses = meses_esperados(["PT"], 2026, hoje=date(2026, 12, 31), dias_a_frente=2)
+    assert "PT_2027-01" in meses
