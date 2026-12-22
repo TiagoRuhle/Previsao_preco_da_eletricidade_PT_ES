@@ -43,10 +43,10 @@ def funcao_que_falha(vezes, codigo=599):
     return funcao, chamadas
 
 
-def criar_parquet(caminho, ultima_hora):
-    """Cria um parquet pequeno cuja coluna time acaba em `ultima_hora`."""
+def criar_parquet(caminho, ultima_hora, preco=50.0):
+    """Cria um parquet pequeno cuja coluna time acaba em `ultima_hora`, com os preços dados."""
     horas = pd.date_range("2025-12-30", ultima_hora, freq="h", tz="UTC")
-    pd.DataFrame({"time": horas}).to_parquet(caminho, index=False)
+    pd.DataFrame({"time": horas, "preco": preco}).to_parquet(caminho, index=False)
 
 
 class ClienteFalso:
@@ -219,3 +219,26 @@ def test_descarregar_mes_com_precos():
     df = descarregar_mes(ClienteFalso(com_precos=True), "ES", inicio, fim)
     assert (df["preco"] == 50.0).all()
     assert (df["consumo_previsto"] == 1000.0).all()
+
+
+def test_mercado_ficheiro_com_precos_em_falta_esta_incompleto(tmp_path):
+    # Chega à última hora, mas os preços da última hora faltam, e já deviam existir.
+    caminho = tmp_path / "PT_2025-12.parquet"
+    fim = pd.Timestamp("2026-01-01", tz=FUSO)
+    criar_parquet(caminho, "2025-12-31 22:00")
+    df = pd.read_parquet(caminho)
+    df.loc[df.index[-1], "preco"] = float("nan")
+    df.to_parquet(caminho, index=False)
+    assert not ficheiro_completo(caminho, fim, sem_preco_desde=fim)
+
+
+def test_mercado_ficheiro_sem_os_precos_de_amanha_esta_completo(tmp_path):
+    # O preço em falta é de uma hora a partir do sem_preco_desde: ainda não foi publicado.
+    caminho = tmp_path / "PT_2025-12.parquet"
+    fim = pd.Timestamp("2026-01-01", tz=FUSO)
+    criar_parquet(caminho, "2025-12-31 22:00")
+    df = pd.read_parquet(caminho)
+    df.loc[df.index[-1], "preco"] = float("nan")
+    df.to_parquet(caminho, index=False)
+    sem_preco_desde = pd.Timestamp("2025-12-31 22:00", tz="UTC")
+    assert ficheiro_completo(caminho, fim, sem_preco_desde=sem_preco_desde)

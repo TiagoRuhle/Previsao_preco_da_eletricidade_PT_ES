@@ -92,22 +92,34 @@ def descarregar_mes(cliente, pais: str, inicio: pd.Timestamp, fim: pd.Timestamp)
     return df
 
 
-def ficheiro_completo(caminho: Path, fim: pd.Timestamp) -> bool:
-    """True se o ficheiro existe e já tem a última hora antes de `fim`."""
+def ficheiro_completo(
+    caminho: Path, fim: pd.Timestamp, sem_preco_desde: pd.Timestamp | None = None
+) -> bool:
+    """True se o ficheiro existe, já tem a última hora antes de `fim`, e não tem preços em
+    falta antes de `sem_preco_desde` (por omissão, em nenhuma hora). Assim, um ficheiro
+    descarregado de manhã, com os preços de amanhã em falta, volta a ser descarregado
+    quando esses preços já deviam existir."""
     if not caminho.exists():
         return False
 
+    df = pd.read_parquet(caminho, columns=["time", "preco"])
     ultima_hora = fim.tz_convert("UTC") - pd.Timedelta(hours=1)
+    if df["time"].max() < ultima_hora:
+        return False
 
-    df = pd.read_parquet(caminho, columns=["time"])
-    return df["time"].max() >= ultima_hora
+    precos = df["preco"]
+    if sem_preco_desde is not None:
+        precos = precos[df["time"] < sem_preco_desde]
+    return not precos.isna().any()
 
 
 if __name__ == "__main__":
     load_dotenv()
     cliente = EntsoePandasClient(api_key=os.environ["ENTSOE_API_KEY"], timeout=120)
-    hoje = date.today()
     PASTA_MERCADO.mkdir(parents=True, exist_ok=True)
+    agora = pd.Timestamp.now(tz=FUSO)
+    hoje = agora.date()
+    amanha = agora.normalize() + pd.DateOffset(days=1)
 
     for pais in PAISES:
         for ano in range(ANO_INICIO, (hoje + timedelta(days=1)).year + 1):
@@ -118,7 +130,7 @@ if __name__ == "__main__":
                 inicio, fim = periodo
 
                 caminho = PASTA_MERCADO / f"{pais}_{ano}-{mes:02d}.parquet"
-                if ficheiro_completo(caminho, fim):
+                if ficheiro_completo(caminho, fim, sem_preco_desde=amanha):
                     print(f"{pais} {ano}-{mes:02d}: completo, a saltar")
                     continue
 
