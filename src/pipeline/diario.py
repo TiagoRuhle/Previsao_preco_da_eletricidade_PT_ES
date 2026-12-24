@@ -6,8 +6,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import FEATURES, FEATURES_PREVISTA, FUSO, PREVISOES
+from src.config import CALENDARIO, FEATURES, FEATURES_PREVISTA, FUSO, PREVISOES
 from src.models.prever import prever_dia
+
+# Só quando o calendário ainda não existe (por exemplo, a primeira vez no GitHub):
+# os feriados e o calendário são construídos até 2027, e não mudam de dia para dia.
+PREPARACAO = ["src.ingest.feriados", "src.features.calendario"]
 
 # Os passos do pipeline, pela ordem em que têm de correr.
 PASSOS = [
@@ -61,6 +65,9 @@ def pode_guardar(agora: pd.Timestamp) -> bool:
 
 
 if __name__ == "__main__":
+    if not CALENDARIO.exists():
+        for modulo in PREPARACAO:
+            correr(modulo)
     for modulo in PASSOS:
         correr(modulo)
 
