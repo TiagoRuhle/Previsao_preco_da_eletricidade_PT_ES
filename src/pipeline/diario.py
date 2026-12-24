@@ -19,6 +19,9 @@ PASSOS = [
     "src.features.modelo",
 ]
 
+# As previsões só contam se forem feitas antes das 11h de Madrid (a definição do problema).
+HORA_LIMITE = 11
+
 
 def correr(modulo: str) -> None:
     """Corre um passo do pipeline. Se falhar, pára tudo (check=True)."""
@@ -52,6 +55,11 @@ def guardar_previsoes(novas: pd.DataFrame, caminho: Path) -> int:
     return acrescentadas
 
 
+def pode_guardar(agora: pd.Timestamp) -> bool:
+    """True se `agora` for antes da HORA_LIMITE, em Madrid."""
+    return agora.tz_convert(FUSO).hour < HORA_LIMITE
+
+
 if __name__ == "__main__":
     for modulo in PASSOS:
         correr(modulo)
@@ -60,9 +68,14 @@ if __name__ == "__main__":
     previsoes = prever_dia(pd.read_parquet(FEATURES), pd.read_parquet(FEATURES_PREVISTA), dia)
     print(f"\nPrevisões para {dia.date()}:")
     print(previsoes.pivot(index="time", columns="versao", values="previsto").round(1))
-    previsoes["feita_em"] = pd.Timestamp.now(tz="UTC")
-    previsoes["previsto"] = previsoes["previsto"].round(2)
-    acrescentadas = guardar_previsoes(
-        previsoes[["feita_em", "time", "versao", "previsto"]], PREVISOES
-    )
-    print(f"{acrescentadas} previsões novas guardadas em {PREVISOES}")
+
+    agora = pd.Timestamp.now(tz="UTC")
+    if not pode_guardar(agora):
+        print(f"Depois das {HORA_LIMITE}h de Madrid: as previsões não são guardadas.")
+    else:
+        previsoes["feita_em"] = agora
+        previsoes["previsto"] = previsoes["previsto"].round(2)
+        acrescentadas = guardar_previsoes(
+            previsoes[["feita_em", "time", "versao", "previsto"]], PREVISOES
+        )
+        print(f"{acrescentadas} previsões novas guardadas em {PREVISOES}")
