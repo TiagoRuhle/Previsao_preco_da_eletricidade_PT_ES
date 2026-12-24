@@ -3,6 +3,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 from src.config import FUSO, PASTA_MERCADO
+from src.datas import hoje_em_madrid
 from src.ingest.mercado import ANO_INICIO, DIAS_A_FRENTE, PAISES, periodo_mes
 
 PRECO_MIN = -500
@@ -85,7 +86,7 @@ def ficheiros_em_falta(esperados: list[str], existentes: list[str]) -> list[str]
 
 
 if __name__ == "__main__":
-    hoje = date.today()
+    hoje = hoje_em_madrid()
     existentes = [caminho.stem for caminho in PASTA_MERCADO.glob("*.parquet")]
     em_falta = ficheiros_em_falta(
         meses_esperados(PAISES, ANO_INICIO, hoje, dias_a_frente=DIAS_A_FRENTE), existentes

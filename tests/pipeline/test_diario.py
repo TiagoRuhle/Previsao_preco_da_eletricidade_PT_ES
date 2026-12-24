@@ -1,7 +1,7 @@
 import pandas as pd
 
 from src.config import FUSO
-from src.pipeline.diario import dia_a_prever, guardar_previsoes
+from src.pipeline.diario import dia_a_prever, guardar_previsoes, pode_guardar
 
 
 def previsoes_falsas(dia: str, previsto: float) -> pd.DataFrame:
@@ -67,3 +67,18 @@ def test_guardar_previsoes_acrescenta_um_dia_novo(tmp_path):
 
     assert acrescentadas == 2
     assert len(pd.read_csv(caminho)) == 4
+
+
+def test_pode_guardar_antes_das_11_em_madrid():
+    # No inverno, 9h59 UTC são 10h59 em Madrid.
+    assert pode_guardar(pd.Timestamp("2026-12-24 09:59", tz="UTC"))
+
+
+def test_nao_pode_guardar_as_11_em_madrid():
+    # No inverno, 10h00 UTC são 11h00 em Madrid: já não conta.
+    assert not pode_guardar(pd.Timestamp("2026-12-24 10:00", tz="UTC"))
+
+
+def test_nao_pode_guardar_no_verao_a_mesma_hora_utc():
+    # No verão, 9h59 UTC já são 11h59 em Madrid.
+    assert not pode_guardar(pd.Timestamp("2026-07-15 09:59", tz="UTC"))

@@ -1,7 +1,8 @@
 import time
-from datetime import date, timedelta
+from datetime import timedelta
 
 from src.config import PASTA_METEO_PREVISTA
+from src.datas import hoje_em_madrid
 from src.ingest.meteo import descarregar_ano, ficheiro_completo, periodo_ano
 
 URL_PREVISTA = "https://previous-runs-api.open-meteo.com/v1/forecast"
@@ -15,7 +16,7 @@ if __name__ == "__main__":
     PASTA_METEO_PREVISTA.mkdir(parents=True, exist_ok=True)
 
     # Até ao ano de amanhã: a 31 de dezembro, a previsão para amanhã já é do ano seguinte.
-    for ano in range(ANO_INICIO, (date.today() + timedelta(days=1)).year + 1):
+    for ano in range(ANO_INICIO, (hoje_em_madrid() + timedelta(days=1)).year + 1):
         caminho = PASTA_METEO_PREVISTA / f"meteo_prevista_{ano}.parquet"
 
         if ficheiro_completo(caminho, ano):
@@ -23,7 +24,7 @@ if __name__ == "__main__":
             continue
 
         # Até amanhã (atraso de −1 dia): a previsão para amanhã já existe.
-        periodo = periodo_ano(ano, hoje=date.today(), atraso=-1)
+        periodo = periodo_ano(ano, hoje=hoje_em_madrid(), atraso=-1)
         if periodo is None:
             print(f"{ano}: ainda não há dados, a saltar")
             continue

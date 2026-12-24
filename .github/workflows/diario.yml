@@ -1,0 +1,67 @@
+name: Previsão diária
+
+on:
+  schedule:
+    # Duas execuções, para servir o inverno e o verão (o cron é em UTC):
+    # 8h20 UTC = 9h20 em Madrid no inverno, 10h20 no verão;
+    # 9h20 UTC = 10h20 em Madrid no inverno, 11h20 no verão (não guarda).
+    - cron: "20 8 * * *"
+    - cron: "20 9 * * *"
+  workflow_dispatch:  # para correr à mão, no separador Actions
+
+permissions:
+  contents: write  # para fazer o commit das previsões
+
+concurrency:
+  group: previsao-diaria  # nunca duas execuções ao mesmo tempo
+
+jobs:
+  prever:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Instalar as dependências
+        run: pip install -r requirements.txt
+
+      - name: Recuperar os dados da última execução
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: dados-${{ github.run_id }}
+          restore-keys: dados-
+
+      - name: Atualizar os dados e prever amanhã
+        env:
+          ENTSOE_API_KEY: ${{ secrets.ENTSOE_API_KEY }}
+        run: python -m src.pipeline.diario
+
+      - name: Guardar os dados para a próxima execução
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: dados-${{ github.run_id }}
+
+      - name: Guardar as previsões no repositório
+        run: |
+          if [ ! -f previsoes/previsoes.csv ]; then
+            echo "Sem ficheiro de previsões (provavelmente depois das 11h de Madrid)."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add previsoes/previsoes.csv
+          if git diff --cached --quiet; then
+            echo "Sem previsões novas."
+          else
+            git commit -m "chore(previsoes): previsões feitas a $(date -u +%Y-%m-%d)"
+            git pull --rebase
+            git push
+          fi
