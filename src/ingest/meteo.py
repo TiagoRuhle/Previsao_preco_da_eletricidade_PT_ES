@@ -5,9 +5,9 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from src.ingest.pedidos import com_tentativas
 from src.config import PASTA_METEO
 from src.datas import hoje_em_madrid
+from src.ingest.pedidos import com_tentativas
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
 VARIAVEIS = "temperature_2m,wind_speed_100m,precipitation,shortwave_radiation"
