@@ -2,12 +2,19 @@ name: Previsão diária
 
 on:
   schedule:
-    # Duas execuções, para servir o inverno e o verão (o cron é em UTC):
-    # 8h20 UTC = 9h20 em Madrid no inverno, 10h20 no verão;
-    # 9h20 UTC = 10h20 em Madrid no inverno, 11h20 no verão (não guarda).
+    # Em hora de Madrid, todo o ano (o GitHub trata da mudança de hora).
+    # O GitHub não garante a hora das execuções agendadas (no primeiro dia, atrasaram-se
+    # 7 horas): por isso há quatro tentativas antes das 11h. O script sai logo se as
+    # previsões de amanhã já existirem, e sem erro se os dados de amanhã ainda não saíram.
+    - cron: "20 7 * * *"
+      timezone: "Europe/Madrid"
     - cron: "20 8 * * *"
+      timezone: "Europe/Madrid"
     - cron: "20 9 * * *"
-  workflow_dispatch:  # para correr à mão, no separador Actions
+      timezone: "Europe/Madrid"
+    - cron: "20 10 * * *"
+      timezone: "Europe/Madrid"
+  workflow_dispatch:
 
 permissions:
   contents: write  # para fazer o commit das previsões
