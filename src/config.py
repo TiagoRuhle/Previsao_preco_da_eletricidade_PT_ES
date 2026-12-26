@@ -10,6 +10,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 DADOS_BRUTOS = RAIZ / "data" / "raw"
 DADOS_PROCESSADOS = RAIZ / "data" / "processed"
 PREVISOES = RAIZ / "previsoes" / "previsoes.csv"
+REAIS = RAIZ / "previsoes" / "reais.csv"
 
 PASTA_METEO = DADOS_BRUTOS / "meteo"
 PASTA_MERCADO = DADOS_BRUTOS / "entsoe"
