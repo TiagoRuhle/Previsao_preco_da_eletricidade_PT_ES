@@ -105,6 +105,7 @@ if __name__ == "__main__":
     amanha = agora.normalize() + pd.DateOffset(days=1)
 
     for pais in PAISES:
+        completos = 0
         for ano in range(ANO_INICIO, (hoje + timedelta(days=1)).year + 1):
             for mes in range(1, 13):
                 periodo = periodo_mes(ano, mes, hoje, dias_a_frente=DIAS_A_FRENTE)
@@ -114,7 +115,7 @@ if __name__ == "__main__":
 
                 caminho = PASTA_MERCADO / f"{pais}_{ano}-{mes:02d}.parquet"
                 if ficheiro_completo(caminho, fim, sem_preco_desde=amanha):
-                    print(f"{pais} {ano}-{mes:02d}: completo, a saltar")
+                    completos += 1
                     continue
 
                 print(f"{pais} {ano}-{mes:02d}: a descarregar...")
@@ -133,3 +134,4 @@ if __name__ == "__main__":
                 df.to_parquet(caminho, index=False)
                 print(f"  {len(df)} horas guardadas")
                 time.sleep(1)
+        print(f"{pais}: {completos} meses já completos")
