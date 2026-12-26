@@ -1,7 +1,14 @@
+import numpy as np
 import pandas as pd
 
 from src.config import FUSO
-from src.pipeline.diario import dia_a_prever, guardar_previsoes, ja_previsto, pode_guardar
+from src.pipeline.diario import (
+    dia_a_prever,
+    guardar_previsoes,
+    guardar_reais,
+    ja_previsto,
+    pode_guardar,
+)
 
 
 def previsoes_falsas(dia: str, previsto: float) -> pd.DataFrame:
@@ -13,6 +20,16 @@ def previsoes_falsas(dia: str, previsto: float) -> pd.DataFrame:
             "time": [hora, hora],
             "versao": ["v1", "v2"],
             "previsto": [previsto, previsto],
+        }
+    )
+
+
+def features_com_precos(precos: dict[str, float]) -> pd.DataFrame:
+    """Features mínimas: uma linha por hora (em UTC), com o preço (que pode estar em falta)."""
+    return pd.DataFrame(
+        {
+            "time": pd.to_datetime(list(precos), utc=True),
+            "preco": list(precos.values()),
         }
     )
 
@@ -103,3 +120,58 @@ def test_ja_previsto_so_com_outro_dia(tmp_path):
     caminho = tmp_path / "previsoes.csv"
     pd.DataFrame({"time": [hora]}).to_csv(caminho, index=False)
     assert not ja_previsto(caminho, dia)
+
+
+def test_guardar_reais_sem_previsoes_nao_faz_nada(tmp_path):
+    # sem previsoes.csv: devolve 0, e o reais.csv não é criado
+    previsoes = tmp_path / "previsoes.csv"
+    reais = tmp_path / "reais.csv"
+    features = features_com_precos(
+        {
+            "2026-12-23 00:00": 80.0,
+            "2026-12-24 00:00": np.nan,
+            "2026-12-25 00:00": 40.0,
+        }
+    )
+    acrescentadas = guardar_reais(features, previsoes, reais)
+    assert acrescentadas == 0
+    assert not reais.exists()
+
+
+def test_guardar_reais_so_guarda_horas_previstas_com_preco(tmp_path):
+    # Preparar: previsões para 23/12 e 24/12 (à meia-noite UTC).
+    previsoes = tmp_path / "previsoes.csv"
+    guardar_previsoes(previsoes_falsas("2026-12-23", 100.0), previsoes)
+    guardar_previsoes(previsoes_falsas("2026-12-24", 100.0), previsoes)
+    # E as features: o 23 tem preço, o 24 ainda não, o 25 tem preço mas não foi previsto.
+    features = features_com_precos(
+        {
+            "2026-12-23 00:00": 80.0,
+            "2026-12-24 00:00": np.nan,
+            "2026-12-25 00:00": 40.0,
+        }
+    )
+    reais = tmp_path / "reais.csv"
+
+    acrescentadas = guardar_reais(features, previsoes, reais)
+
+    # Verificar: só o 23 entrou, com o preço certo.
+    assert acrescentadas == 1
+    guardados = pd.read_csv(reais)
+    assert guardados["preco"].tolist() == [80.0]
+
+
+def test_guardar_reais_nao_repete_horas(tmp_path):
+    # Preparar: a hora de 23/12 foi prevista, e o preço já saiu.
+    previsoes = tmp_path / "previsoes.csv"
+    guardar_previsoes(previsoes_falsas("2026-12-23", 100.0), previsoes)
+    features = features_com_precos({"2026-12-23 00:00": 80.0})
+    reais = tmp_path / "reais.csv"
+
+    # Executar: duas vezes, como se o script corresse duas vezes no mesmo dia.
+    guardar_reais(features, previsoes, reais)
+    acrescentadas = guardar_reais(features, previsoes, reais)
+
+    # Verificar: a segunda não acrescentou nada, e o preço está lá uma só vez.
+    assert acrescentadas == 0
+    assert pd.read_csv(reais)["preco"].tolist() == [80.0]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import CALENDARIO, FEATURES, FEATURES_PREVISTA, FUSO, PREVISOES
+from src.config import ALVO, CALENDARIO, FEATURES, FEATURES_PREVISTA, FUSO, PREVISOES, REAIS
 from src.models.prever import DadosEmFalta, prever_dia
 
 # Só quando o calendário ainda não existe (por exemplo, a primeira vez no GitHub):
@@ -73,6 +73,35 @@ def ja_previsto(caminho: Path, dia: pd.Timestamp) -> bool:
     return bool(((horas >= dia) & (horas < fim)).any())
 
 
+def guardar_reais(features: pd.DataFrame, previsoes: Path, caminho: Path) -> int:
+    """Acrescenta ao ficheiro os preços reais das horas já previstas que ainda lá não estão.
+    Devolve o número de horas acrescentadas."""
+    # as horas foram previstas? (se ainda não há previsões, não há nada a fazer)
+    if not previsoes.exists():
+        return 0
+    previstas = pd.to_datetime(pd.read_csv(previsoes, usecols=["time"])["time"], utc=True)
+
+    # os preços reais já estão guardados?
+    if caminho.exists():
+        antigas = pd.read_csv(caminho)
+        antigas["time"] = pd.to_datetime(antigas["time"], utc=True)
+    else:
+        antigas = pd.DataFrame(columns=["time", ALVO])
+
+    mascara = (
+        features["time"].isin(previstas)  # a hora foi prevista
+        & ~features["time"].isin(antigas["time"])  # e ainda não foi guardada
+        & features[ALVO].notna()  # e o preço já saiu
+    )
+    novas = features.loc[mascara, ["time", ALVO]]
+
+    # Juntar os novos aos antigos, e escrever o ficheiro
+    juntas = pd.concat([antigas, novas], ignore_index=True)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    juntas.to_csv(caminho, index=False)
+    return len(novas)
+
+
 if __name__ == "__main__":
     dia = dia_a_prever(pd.Timestamp.now(tz="UTC"))
     if ja_previsto(PREVISOES, dia):
@@ -84,8 +113,11 @@ if __name__ == "__main__":
     for modulo in PASSOS:
         correr(modulo)
 
+    features = pd.read_parquet(FEATURES)
+    acrescentadas = guardar_reais(features, PREVISOES, REAIS)
+    print(f"{acrescentadas} preços reais novos guardados em {REAIS}")
     try:
-        previsoes = prever_dia(pd.read_parquet(FEATURES), pd.read_parquet(FEATURES_PREVISTA), dia)
+        previsoes = prever_dia(features, pd.read_parquet(FEATURES_PREVISTA), dia)
     except DadosEmFalta as erro:
         print(f"{erro} Fica para a próxima tentativa.")
         sys.exit(0)
