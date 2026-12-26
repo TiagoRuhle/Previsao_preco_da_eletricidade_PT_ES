@@ -4,6 +4,11 @@ from src.config import ALVO
 from src.models import arvores
 
 
+class DadosEmFalta(Exception):
+    """Ainda não há features para o dia a prever (por exemplo, o consumo de amanhã ainda não
+    foi publicado). Não é um erro, tentar mais tarde."""
+
+
 def linhas_do_dia(
     features: pd.DataFrame, dia: pd.Timestamp, sem_uso: list[str] = arvores.SEM_USO
 ) -> tuple[pd.Series, pd.DataFrame]:
@@ -21,7 +26,7 @@ def prever_dia(real: pd.DataFrame, prevista: pd.DataFrame, dia: pd.Timestamp) ->
     Devolve uma tabela com a hora, a versão e o preço previsto."""
     tempos_dia, X_dia = linhas_do_dia(prevista, dia)
     if X_dia.empty:
-        raise ValueError(f"Não há features para {dia.date()}: as tabelas estão atualizadas?")
+        raise DadosEmFalta(f"Não há features para {dia.date()}: as tabelas estão atualizadas?")
 
     previsoes = []
 

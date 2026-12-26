@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.config import CALENDARIO, FEATURES, FEATURES_PREVISTA, FUSO, PREVISOES
-from src.models.prever import prever_dia
+from src.models.prever import DadosEmFalta, prever_dia
 
 # Só quando o calendário ainda não existe (por exemplo, a primeira vez no GitHub):
 # os feriados e o calendário são construídos até 2027, e não mudam de dia para dia.
@@ -64,15 +64,31 @@ def pode_guardar(agora: pd.Timestamp) -> bool:
     return agora.tz_convert(FUSO).hour < HORA_LIMITE
 
 
+def ja_previsto(caminho: Path, dia: pd.Timestamp) -> bool:
+    """True se o ficheiro das previsões já tiver alguma previsão para `dia` (em Madrid)."""
+    if not caminho.exists():
+        return False
+    horas = pd.to_datetime(pd.read_csv(caminho, usecols=["time"])["time"], utc=True)
+    fim = dia + pd.DateOffset(days=1)
+    return bool(((horas >= dia) & (horas < fim)).any())
+
+
 if __name__ == "__main__":
+    dia = dia_a_prever(pd.Timestamp.now(tz="UTC"))
+    if ja_previsto(PREVISOES, dia):
+        print(f"Já há previsões para {dia.date()}: nada a fazer.")
+        sys.exit(0)
     if not CALENDARIO.exists():
         for modulo in PREPARACAO:
             correr(modulo)
     for modulo in PASSOS:
         correr(modulo)
 
-    dia = dia_a_prever(pd.Timestamp.now(tz="UTC"))
-    previsoes = prever_dia(pd.read_parquet(FEATURES), pd.read_parquet(FEATURES_PREVISTA), dia)
+    try:
+        previsoes = prever_dia(pd.read_parquet(FEATURES), pd.read_parquet(FEATURES_PREVISTA), dia)
+    except DadosEmFalta as erro:
+        print(f"{erro} Fica para a próxima tentativa.")
+        sys.exit(0)
     print(f"\nPrevisões para {dia.date()}:")
     print(previsoes.pivot(index="time", columns="versao", values="previsto").round(1))
 

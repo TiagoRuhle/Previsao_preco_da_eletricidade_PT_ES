@@ -1,7 +1,7 @@
 import pandas as pd
 
 from src.config import FUSO
-from src.pipeline.diario import dia_a_prever, guardar_previsoes, pode_guardar
+from src.pipeline.diario import dia_a_prever, guardar_previsoes, ja_previsto, pode_guardar
 
 
 def previsoes_falsas(dia: str, previsto: float) -> pd.DataFrame:
@@ -82,3 +82,24 @@ def test_nao_pode_guardar_as_11_em_madrid():
 def test_nao_pode_guardar_no_verao_a_mesma_hora_utc():
     # No verão, 9h59 UTC já são 11h59 em Madrid.
     assert not pode_guardar(pd.Timestamp("2026-07-15 09:59", tz="UTC"))
+
+
+def test_ja_previsto_sem_ficheiro(tmp_path):
+    dia = pd.Timestamp("2026-12-27", tz=FUSO)
+    assert not ja_previsto(tmp_path / "previsoes.csv", dia)
+
+
+def test_ja_previsto_com_o_dia_no_ficheiro(tmp_path):
+    dia = pd.Timestamp("2026-12-27", tz=FUSO)
+    hora = pd.Timestamp("2026-12-27 10:00", tz="UTC")
+    caminho = tmp_path / "previsoes.csv"
+    pd.DataFrame({"time": [hora]}).to_csv(caminho, index=False)
+    assert ja_previsto(caminho, dia)
+
+
+def test_ja_previsto_so_com_outro_dia(tmp_path):
+    dia = pd.Timestamp("2026-12-27", tz=FUSO)
+    hora = pd.Timestamp("2026-12-26 22:00", tz="UTC")
+    caminho = tmp_path / "previsoes.csv"
+    pd.DataFrame({"time": [hora]}).to_csv(caminho, index=False)
+    assert not ja_previsto(caminho, dia)
