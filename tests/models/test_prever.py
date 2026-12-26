@@ -1,8 +1,9 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from src.config import FUSO
-from src.models.prever import linhas_do_dia, prever_dia
+from src.models.prever import DadosEmFalta, linhas_do_dia, prever_dia
 
 DIA = pd.Timestamp("2025-03-30", tz=FUSO)  # o último dos 30 dias
 
@@ -55,3 +56,10 @@ def test_prever_dia_nao_usa_os_precos_do_dia():
     antes = prever_dia(de_manha, de_manha, DIA)
     depois = prever_dia(de_tarde, de_tarde, DIA)
     pd.testing.assert_frame_equal(antes, depois)
+
+
+def test_prever_dia_sem_features_da_dados_em_falta():
+    f = features_falsas()  # de 1 a 30 de março de 2025
+    fora = pd.Timestamp("2025-04-05", tz=FUSO)
+    with pytest.raises(DadosEmFalta):
+        prever_dia(f, f, fora)
