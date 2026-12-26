@@ -1,0 +1,7 @@
+version: 2
+updates:
+  # Abre um PR quando sai uma versão nova de uma action usada nos workflows.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
