@@ -2,10 +2,10 @@ name: Previsão diária
 
 on:
   schedule:
-    # Em hora de Madrid, todo o ano (o GitHub trata da mudança de hora).
-    # O GitHub não garante a hora das execuções agendadas (no primeiro dia, atrasaram-se
-    # 7 horas): por isso há quatro tentativas antes das 11h. O script sai logo se as
-    # previsões de amanhã já existirem, e sem erro se os dados de amanhã ainda não saíram.
+    # Reserva. O disparo principal é externo (cron-job.org), por workflow_dispatch, às
+    # mesmas horas: o agendamento do GitHub atrasou-se mais de 7 horas no primeiro dia,
+    # e no segundo não correu de todo. Se os dois correrem, o script sai logo
+    # ("Já há previsões"). Em hora de Madrid, todo o ano.
     - cron: "20 7 * * *"
       timezone: "Europe/Madrid"
     - cron: "20 8 * * *"
@@ -14,7 +14,7 @@ on:
       timezone: "Europe/Madrid"
     - cron: "20 10 * * *"
       timezone: "Europe/Madrid"
-  workflow_dispatch:
+  workflow_dispatch: # cron-job.org
 
 permissions:
   contents: write  # para fazer o commit das previsões
