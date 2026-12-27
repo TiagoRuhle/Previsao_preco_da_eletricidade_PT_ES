@@ -154,7 +154,8 @@ Como funciona, todas as manhãs:
 3. As previsões vão para [`previsoes/previsoes.csv`](previsoes/previsoes.csv), e os preços
    reais das horas já previstas para [`previsoes/reais.csv`](previsoes/reais.csv).
 4. A página do [painel](https://tiagoruhle.github.io/Previsao_preco_da_eletricidade_PT_ES/)
-   é gerada de novo e publicada no GitHub Pages.
+   é gerada de novo e publicada no GitHub Pages, com o erro das duas versões e o da regra
+   "igual a ontem", calculados nos mesmos dias.
 
 Com os dois CSV, qualquer pessoa pode recalcular o erro sem token, sem cache e sem correr o
 pipeline.
