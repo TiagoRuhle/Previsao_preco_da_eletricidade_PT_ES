@@ -24,6 +24,7 @@ def juntas_de_um_dia(dia: str, preco: float) -> pd.DataFrame:
             "versao": ["v1"] * 24 + ["v2"] * 24,  # 24 linhas da v1, depois 24 da v2
             "previsto": [100.0] * 48,
             "preco": [preco] * 48,
+            "feita_em": [pd.Timestamp("2026-12-27 07:23", tz="UTC")] * 48,
         }
     )
 
@@ -121,7 +122,7 @@ def test_grafico_passado_nao_mostra_horas_sem_preco():
 def test_pagina_sem_precos_reais():
     juntas = juntas_de_um_dia("2026-12-28", np.nan)
 
-    html = pagina(juntas)
+    html = pagina(juntas, pd.Timestamp("2026-12-27 08:00", tz="UTC"))
 
     assert "Ainda não há preços reais" in html
 
@@ -155,3 +156,12 @@ def test_erros_comparados_usa_as_mesmas_horas():
     assert mae["v1"] == 0.0
     assert mae["v2"] == 0.0
     assert mae["igual a ontem"] == 20.0
+
+
+def test_pagina_mostra_as_datas_em_hora_de_madrid():
+    juntas = juntas_de_um_dia("2026-12-28", np.nan)  # feita_em às 07:23 UTC
+
+    html = pagina(juntas, pd.Timestamp("2026-12-27 08:00", tz="UTC"))
+
+    assert "feitas a 27/12/2026 às 08:23" in html
+    assert "atualizada a 27/12/2026 às 09:00" in html

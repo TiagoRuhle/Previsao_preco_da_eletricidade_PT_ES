@@ -53,10 +53,15 @@ def erros_comparados(juntas: pd.DataFrame) -> tuple[pd.Series, int]:
     return mae, n_dias
 
 
+def linhas_do_dia(juntas: pd.DataFrame, dia: pd.Timestamp) -> pd.DataFrame:
+    """As linhas de `juntas` com horas de `dia` (um dia de Madrid)."""
+    fim = dia + pd.DateOffset(days=1)
+    return juntas[(juntas["time"] >= dia) & (juntas["time"] < fim)]
+
+
 def grafico_amanha(juntas: pd.DataFrame, dia: pd.Timestamp) -> go.Figure:
     """As previsões das duas versões para `dia`, hora a hora (em hora de Madrid)."""
-    fim = dia + pd.DateOffset(days=1)
-    do_dia = juntas[(juntas["time"] >= dia) & (juntas["time"] < fim)]
+    do_dia = linhas_do_dia(juntas, dia)
 
     fig = go.Figure()
     for versao, linhas in do_dia.groupby("versao"):
@@ -68,7 +73,7 @@ def grafico_amanha(juntas: pd.DataFrame, dia: pd.Timestamp) -> go.Figure:
             hovertemplate="%{y:.1f} €/MWh",
         )
     fig.update_layout(
-        title=f"Previsões para {dia.date()}",
+        title=f"Previsões para {dia:%d/%m/%Y}",
         yaxis_title="€/MWh",
         hovermode="x unified",
         xaxis_tickformat="%Hh",
@@ -119,9 +124,15 @@ def ler_dados(previsoes: Path, reais: Path) -> pd.DataFrame:
     return juntar(previstas, precos)
 
 
-def pagina(juntas: pd.DataFrame) -> str:
+def pagina(juntas: pd.DataFrame, agora: pd.Timestamp) -> str:
     """O HTML da página: as previsões do último dia previsto, o erro, e os últimos dias."""
-    dia = juntas["time"].max().tz_convert(FUSO).normalize()  # o último dia previsto
+    dia = juntas["time"].max().tz_convert(FUSO).normalize()
+    feita_em = linhas_do_dia(juntas, dia)["feita_em"].min()
+    datas = (
+        f"<p>Previsões para {dia:%d/%m/%Y}, feitas a "
+        f"{feita_em.tz_convert(FUSO):%d/%m/%Y às %H:%M} (hora de Madrid). "
+        f"Página atualizada a {agora.tz_convert(FUSO):%d/%m/%Y às %H:%M}.</p>"
+    )
     amanha = grafico_amanha(juntas, dia).to_html(full_html=False, include_plotlyjs="cdn")
 
     com_preco = juntas.dropna(subset=[ALVO])
@@ -156,6 +167,7 @@ def pagina(juntas: pd.DataFrame) -> str:
   <h1>Previsão do preço da eletricidade em Portugal</h1>
   <p>Previsões do preço de cada hora do dia seguinte no mercado ibérico (MIBEL), feitas todos os
   dias antes das 11h de Madrid e guardadas no Git antes de os preços serem conhecidos.</p>
+  {datas}
   {amanha}
   {erro}
   {passado}
@@ -168,5 +180,5 @@ def pagina(juntas: pd.DataFrame) -> str:
 if __name__ == "__main__":
     juntas = ler_dados(PREVISOES, REAIS)
     PAGINA.parent.mkdir(parents=True, exist_ok=True)
-    PAGINA.write_text(pagina(juntas), encoding="utf-8")
+    PAGINA.write_text(pagina(juntas, pd.Timestamp.now(tz="UTC")), encoding="utf-8")
     print(f"Página escrita em {PAGINA}")
