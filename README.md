@@ -1,6 +1,9 @@
 # Previsão do preço da eletricidade em Portugal
 
 ![CI](https://github.com/TiagoRuhle/Previsao_preco_da_eletricidade_PT_ES/actions/workflows/ci.yml/badge.svg)
+![Previsão diária](https://github.com/TiagoRuhle/Previsao_preco_da_eletricidade_PT_ES/actions/workflows/diario.yml/badge.svg)
+
+**📈 [Painel com as previsões de amanhã e o erro em tempo real](https://tiagoruhle.github.io/Previsao_preco_da_eletricidade_PT_ES/)**
 
 Previsão do preço horário da eletricidade no mercado diário ibérico (MIBEL) para o dia
 seguinte, e análise dos fatores que o fazem variar: vento, sol, temperatura, chuva e calendário.
@@ -11,7 +14,8 @@ seguinte, e análise dos fatores que o fazem variar: vento, sol, temperatura, ch
 >
 > **Versão 2:** treinada desde 2021, para ver a crise de 2022, baixa o erro em 2026 para
 > **18,9 €/MWh** (melhoria de 15,5%). Como 2026 já foi usado para a escolher, este número é de
-> validação: o teste da versão 2 serão as previsões guardadas a partir de 2027.
+> validação: o teste da versão 2 são as previsões guardadas todos os dias pela
+> [execução diária](#previsões-em-tempo-real), antes de os preços serem conhecidos.
 
 ## Objetivo
 
@@ -43,8 +47,10 @@ de D−1 e o que não se pode usar) está em [`docs/definicao_do_problema.md`](d
 - [x] Meteorologia prevista em vez da real (sem leakage)
 - [x] Avaliação final no teste (versão 1)
 - [x] Versão 2: treino desde 2021, com a crise de 2022
+- [x] Execução diária automática, com as previsões guardadas no Git antes das 11h
+- [x] Painel público (GitHub Pages)
+- [ ] Teste em tempo real: avaliação ao fim de 2 a 3 meses
 - [ ] Previsões a 2 e 3 dias
-- [ ] Execução diária automática e dashboard
 
 ## Resultados
 
@@ -119,7 +125,8 @@ antes de 2024, treina com a meteorologia real e prevê com a prevista.
 - **O gás e o mecanismo não entram**: melhoram menos de 0,2 €/MWh, de forma instável de mês
   para mês, e o gás obrigaria a automatizar a descarga do MIBGAS.
 - **Estes números são de validação**: 2026 já tinha sido usado como teste da versão 1. O
-  teste da versão 2 serão as previsões guardadas pela execução diária, a partir de 2027.
+  teste da versão 2 são as previsões guardadas pela
+  [execução diária](#previsões-em-tempo-real), desde o fim de dezembro de 2026.
 
 ### O que o modelo ainda não resolve
 
@@ -131,10 +138,37 @@ Da [análise dos erros](notebooks/10_analise_erros.ipynb):
   de ontem, o MAE é 13; nos dias em que cai mais de 40, é 33. São sobretudo frentes de vento
   que a previsão meteorológica não viu.
 
+## Previsões em tempo real
+
+Todos os dias, antes das 11h de Madrid, as duas versões preveem as 24 horas do dia seguinte,
+e as previsões ficam guardadas no Git **antes** de os preços serem publicados (às 13h).
+Ninguém as pode escolher ou corrigir depois: o histórico do Git mostra quando cada uma foi
+feita. É o teste mais honesto possível, e é o verdadeiro teste da versão 2.
+
+Como funciona, todas as manhãs:
+
+1. Um serviço externo (cron-job.org) dispara o workflow do GitHub Actions às 7h20, 8h20, 9h20
+   e 10h20 de Madrid.
+2. O pipeline atualiza os dados (só descarrega o que falta), treina as duas versões e prevê o
+   dia seguinte.
+3. As previsões vão para [`previsoes/previsoes.csv`](previsoes/previsoes.csv), e os preços
+   reais das horas já previstas para [`previsoes/reais.csv`](previsoes/reais.csv).
+4. A página do [painel](https://tiagoruhle.github.io/Previsao_preco_da_eletricidade_PT_ES/)
+   é gerada de novo e publicada no GitHub Pages.
+
+Com os dois CSV, qualquer pessoa pode recalcular o erro sem token, sem cache e sem correr o
+pipeline.
+
 ## O modelo
 
-**LightGBM**, retreinado todos os meses com as horas desde 18 de fevereiro de 2024, com
-`learning_rate=0.05` e 200 árvores (os outros hiperparâmetros nos valores de fábrica).
+**LightGBM**, com `learning_rate=0.05` e 200 árvores (os outros hiperparâmetros nos valores
+de fábrica). Na validação e no teste, foi retreinado todos os meses; na execução diária, é
+retreinado todos os dias, com todas as horas anteriores ao dia a prever.
+
+Correm duas versões, com as mesmas features e os mesmos hiperparâmetros. A diferença está no
+treino: a versão 1 treina com a meteorologia prevista desde 18/2/2024; a versão 2 treina com
+a meteorologia real desde 2021 (não há previsões guardadas antes de 2024). As duas preveem
+com a meteorologia prevista.
 
 As 12 features, todas conhecidas às 11h de D−1:
 
@@ -217,14 +251,19 @@ Análise completa nos notebooks `03_exploracao_precos` e `04_fatores_do_preco`.
 ```
 src/
   config.py     constantes partilhadas: o fuso de Madrid, o alvo e os caminhos dos dados
+  datas.py      a data de hoje em Madrid
   ingest/       descarregar os dados, um ficheiro por fonte
   validation/   validar os dados descarregados
   features/     o calendário, a tabela horária e as features do modelo
-  models/       a divisão dos dados, as métricas, as baselines, os modelos e a validação
+  models/       a divisão dos dados, as métricas, as baselines, os modelos, a validação e a previsão
+  pipeline/     a execução diária: atualizar os dados, prever e guardar
+  painel/       gerar a página do painel
 tests/          os mesmos subdiretórios de src/, com os testes de cada ficheiro
-notebooks/      a exploração (01 a 04) e o modelo (05 a 14), por ordem
+notebooks/      a exploração (01 a 04) e o modelo (05 a 16), por ordem
+previsoes/      as previsões diárias e os preços reais (escritos só pelo GitHub Actions)
 docs/           a definição do problema
 data/           dados descarregados e processados (fora do Git)
+.github/        os workflows (CI e execução diária) e o Dependabot
 ```
 
 As pastas têm o nome da etapa do pipeline (em inglês) e os ficheiros o nome do conteúdo
@@ -267,6 +306,14 @@ python -m src.models.arvores              # o modelo final na validação, contr
 
 Depois de cada descarga da meteorologia, é preciso reconstruir as tabelas: o Open-Meteo
 revê os dados do ano corrente.
+
+Ou tudo de uma vez, como na execução diária (atualiza os dados e prevê amanhã; só guarda as
+previsões antes das 11h de Madrid):
+
+```bash
+python -m src.pipeline.diario
+python -m src.painel.gerar                # a página, em site/index.html (precisa de previsoes/)
+```
 
 ## Testes e qualidade
 
@@ -332,7 +379,47 @@ A CI corre os três comandos a cada push.
   ganhos acima de 0,2 €/MWh ou com uma boa explicação, e os resultados com sorteio foram
   verificados com várias sementes.
 
+### Execução diária
+
+- **Só contam as previsões feitas antes das 11h de Madrid.** É a definição do problema: depois
+  disso, o script ainda prevê, mas não guarda. E uma previsão guardada nunca é reescrita: se o
+  script correr outra vez, fica a primeira.
+- **O disparo é externo.** O agendamento do próprio GitHub (`schedule`) não garante a hora: no
+  primeiro dia, as execuções atrasaram-se mais de 7 horas, e nos dois seguintes não correram
+  de todo. O workflow passou a ser disparado pelo cron-job.org, pela API do GitHub
+  (`workflow_dispatch`), e o `schedule` ficou como reserva.
+- **Quatro tentativas, e cada uma sabe o que fazer.** Se as previsões de amanhã já estão
+  guardadas, sai logo. Se os dados de amanhã ainda não foram publicados, sai sem erro
+  (`DadosEmFalta`) e fica para a tentativa seguinte. Qualquer outro erro pára tudo e fica a
+  vermelho.
+- **Os preços reais também vão para o Git**, e não só as previsões: assim, o erro pode ser
+  verificado só com o que está no repositório.
+- **A página é gerada, não guardada.** O Git guarda o que a gera (as previsões, os preços e o
+  script); o workflow gera-a de novo todos os dias e entrega-a ao GitHub Pages, sem commits
+  de HTML.
+- **Cada credencial só pode o que precisa.** O token do cron-job.org só pode disparar
+  workflows deste repositório (permissão Actions) e expira ao fim de um ano. No workflow, o
+  job que guarda as previsões não pode publicar a página, e o que a publica não pode fazer
+  commits.
+- **Dependências vigiadas.** O Dependabot abre um PR por mês quando sai uma versão nova de
+  uma action. Um PR verde não chega: o CI não corre o workflow diário, por isso as
+  atualizações das actions dele são confirmadas com uma execução manual.
+
+## Limitações conhecidas
+
+- **O calendário e os feriados só vão até ao fim de 2027.** Têm de ser estendidos antes
+  disso, ou a execução diária pára.
+- **O token do cron-job.org expira em dezembro de 2027**, e tem de ser renovado.
+- **Os pontos meteorológicos não seguem a produção real** (ver as decisões sobre os dados).
+
 ## Próximos passos
 
+- **Avaliar o teste em tempo real** ao fim de 2 a 3 meses, e comparar as duas versões com
+  previsões que ninguém pôde escolher.
+- **Uma versão 3 com a meteorologia de cada ponto**, em vez da média dos sete. O vento e o sol
+  não valem o mesmo em todo o lado: os parques eólicos estão no norte e no interior, e o solar
+  no Alentejo e na Andaluzia. Uma média pesada pela potência instalada perto de cada ponto
+  faria mais sentido físico. Para ser honesta, a comparação seria feita na validação, e a
+  versão 3 entraria depois no teste em tempo real, ao lado das outras duas.
 - **Previsões a 2 e 3 dias**, com as previsões meteorológicas feitas com mais antecedência.
-- **Execução diária automática** e um dashboard com as previsões e os erros.
+- **Estender o calendário automaticamente** até ao ano seguinte ao atual.
