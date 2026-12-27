@@ -3,7 +3,9 @@ import pandas as pd
 
 from src.config import FUSO
 from src.painel.gerar import (
+    com_baseline,
     erro_por_versao,
+    erros_comparados,
     grafico_amanha,
     grafico_passado,
     juntar,
@@ -22,6 +24,7 @@ def juntas_de_um_dia(dia: str, preco: float) -> pd.DataFrame:
             "versao": ["v1"] * 24 + ["v2"] * 24,  # 24 linhas da v1, depois 24 da v2
             "previsto": [100.0] * 48,
             "preco": [preco] * 48,
+            "feita_em": [pd.Timestamp("2026-12-27 07:23", tz="UTC")] * 48,
         }
     )
 
@@ -119,6 +122,46 @@ def test_grafico_passado_nao_mostra_horas_sem_preco():
 def test_pagina_sem_precos_reais():
     juntas = juntas_de_um_dia("2026-12-28", np.nan)
 
-    html = pagina(juntas)
+    html = pagina(juntas, pd.Timestamp("2026-12-27 08:00", tz="UTC"))
 
     assert "Ainda não há preços reais" in html
+
+
+def test_com_baseline_usa_o_preco_de_24_horas_antes():
+    juntas = pd.concat(
+        [juntas_de_um_dia("2026-12-27", 80.0), juntas_de_um_dia("2026-12-28", 100.0)],
+        ignore_index=True,
+    )
+
+    resultado = com_baseline(juntas)
+
+    dia_27 = resultado.iloc[:48]
+    dia_28 = resultado.iloc[48:]
+    assert dia_27["ontem"].isna().all()
+    assert (dia_28["ontem"] == 80.0).all()
+
+
+def test_erros_comparados_usa_as_mesmas_horas():
+    # Preparar: o dia 27 a 80 €/MWh e o dia 28 a 100; as duas versões preveem sempre 100.
+    juntas = pd.concat(
+        [juntas_de_um_dia("2026-12-27", 80.0), juntas_de_um_dia("2026-12-28", 100.0)],
+        ignore_index=True,
+    )
+
+    mae, n_dias = erros_comparados(juntas)
+
+    # Verificar: só o dia 28 conta (o 27 não tem "ontem"). Nesse dia, as versões acertam
+    # (100 contra 100), e o "igual a ontem" erra 20 (80 contra 100).
+    assert n_dias == 1
+    assert mae["v1"] == 0.0
+    assert mae["v2"] == 0.0
+    assert mae["igual a ontem"] == 20.0
+
+
+def test_pagina_mostra_as_datas_em_hora_de_madrid():
+    juntas = juntas_de_um_dia("2026-12-28", np.nan)  # feita_em às 07:23 UTC
+
+    html = pagina(juntas, pd.Timestamp("2026-12-27 08:00", tz="UTC"))
+
+    assert "feitas a 27/12/2026 às 08:23" in html
+    assert "atualizada a 27/12/2026 às 09:00" in html
