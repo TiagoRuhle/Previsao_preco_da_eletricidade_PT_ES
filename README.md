@@ -111,6 +111,11 @@ O teste da versão 1 mostrou que o modelo não acompanhava os preços altos de 2
 tinha visto no treino. A versão 2 treina desde 2021, com a crise de 2022
 ([notebook 15](notebooks/15_versao_2.ipynb)). Como não há previsões meteorológicas guardadas
 antes de 2024, treina com a meteorologia real e prevê com a prevista.
+Esta diferença entre o treino e a previsão (o *train-serving skew*) já está incluída no erro
+da tabela, porque a avaliação foi feita a prever com a meteorologia prevista. Isolar o seu
+efeito exigiria previsões meteorológicas guardadas antes de 2024, que não existem. Um sinal do
+seu tamanho: com a mesma janela de treino, treinar com a meteorologia real em vez da prevista
+custava 0,3 €/MWh na validação de 2025.
 
 | Modelo, em 2026 | MAE (€/MWh) | Melhoria sobre "igual a ontem" |
 |---|---|---|
@@ -142,8 +147,10 @@ Da [análise dos erros](notebooks/10_analise_erros.ipynb):
 
 Todos os dias, antes das 11h de Madrid, as duas versões preveem as 24 horas do dia seguinte,
 e as previsões ficam guardadas no Git **antes** de os preços serem publicados (às 13h).
-Ninguém as pode escolher ou corrigir depois: o histórico do Git mostra quando cada uma foi
-feita. É o teste mais honesto possível, e é o verdadeiro teste da versão 2.
+As previsões ficam registadas no histórico do Git antes de os preços serem publicados, o
+pipeline nunca as reescreve, e o `main` não aceita `push --force` (que reescreveria o
+histórico). Cada commit de previsões corresponde a uma execução do GitHub Actions, com a hora
+registada pelo GitHub. É o teste mais honesto possível, e é o verdadeiro teste da versão 2.
 
 Como funciona, todas as manhãs:
 
