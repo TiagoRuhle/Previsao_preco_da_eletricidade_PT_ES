@@ -4,3 +4,5 @@ data/
 __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
+site/
+notebooks/rascunho.ipynb

@@ -26,6 +26,8 @@ jobs:
   prever:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    outputs:
+      pagina: ${{ steps.pagina.outputs.gerada }}
     env:
       PYTHONUNBUFFERED: "1"
     steps:
@@ -74,3 +76,31 @@ jobs:
             git pull --rebase
             git push
           fi
+
+      - name: Gerar a página
+        id: pagina
+        if: hashFiles('previsoes/previsoes.csv') != ''
+        run: |
+          python -m src.painel.gerar
+          echo "gerada=true" >> "$GITHUB_OUTPUT"
+
+      - name: Empacotar a página para o GitHub Pages
+        if: steps.pagina.outputs.gerada == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+          
+  publicar:
+    needs: prever
+    if: needs.prever.outputs.pagina == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write     # para publicar a página
+      id-token: write  # para o GitHub confirmar que o pedido vem deste workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: publicacao
+        uses: actions/deploy-pages@v4
