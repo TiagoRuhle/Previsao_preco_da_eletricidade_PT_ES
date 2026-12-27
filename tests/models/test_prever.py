@@ -3,7 +3,13 @@ import pandas as pd
 import pytest
 
 from src.config import FUSO
-from src.models.prever import DadosEmFalta, linhas_do_dia, prever_dia
+from src.models.prever import (
+    DadosEmFalta,
+    horas_do_dia,
+    linhas_do_dia,
+    prever_dia,
+    verificar_previsoes,
+)
 
 DIA = pd.Timestamp("2025-03-30", tz=FUSO)  # o último dos 30 dias
 
@@ -26,6 +32,18 @@ def features_falsas() -> pd.DataFrame:
     )
     f.loc[f["time"] >= DIA, "preco"] = np.nan
     return f
+
+
+def previsoes_de(dia: pd.Timestamp) -> pd.DataFrame:
+    """Previsões completas e certas das duas versões para todas as horas de `dia`."""
+    horas = horas_do_dia(dia)
+    return pd.DataFrame(
+        {
+            "time": list(horas) * 2,
+            "versao": ["v1"] * len(horas) + ["v2"] * len(horas),
+            "previsto": 100.0,
+        }
+    )
 
 
 def test_linhas_do_dia_da_as_horas_do_dia():
@@ -63,3 +81,42 @@ def test_prever_dia_sem_features_da_dados_em_falta():
     fora = pd.Timestamp("2025-04-05", tz=FUSO)
     with pytest.raises(DadosEmFalta):
         prever_dia(f, f, fora)
+
+
+def test_horas_do_dia_nas_mudancas_de_hora():
+    # Em 2026, a hora muda a 29 de março (23 horas) e a 25 de outubro (25 horas).
+    assert len(horas_do_dia(pd.Timestamp("2026-03-29", tz=FUSO))) == 23
+    assert len(horas_do_dia(pd.Timestamp("2026-10-25", tz=FUSO))) == 25
+    assert len(horas_do_dia(pd.Timestamp("2026-12-27", tz=FUSO))) == 24
+
+
+def test_verificar_previsoes_completas_nao_da_erro():
+    # Previsões certas para o 30/03/2025, um dia de 23 horas: não pode dar erro.
+    previsoes = previsoes_de(DIA)
+    verificar_previsoes(previsoes, DIA)
+
+
+def test_verificar_previsoes_com_hora_em_falta_da_dados_em_falta():
+    # A v1 sem a primeira hora: os dados ainda não estão completos.
+    sem_uma_hora = previsoes_de(DIA).iloc[1:]
+
+    with pytest.raises(DadosEmFalta):
+        verificar_previsoes(sem_uma_hora, DIA)
+
+
+def test_verificar_previsoes_com_hora_repetida_da_erro():
+    # A primeira hora da v1 aparece duas vezes.
+    previsoes = previsoes_de(DIA)
+    com_repetida = pd.concat([previsoes, previsoes.iloc[:1]], ignore_index=True)
+
+    with pytest.raises(ValueError):
+        verificar_previsoes(com_repetida, DIA)
+
+
+def test_verificar_previsoes_com_previsao_em_falta_da_erro():
+    # A primeira previsão da v1 em falta.
+    previsoes = previsoes_de(DIA)
+    previsoes.loc[0, "previsto"] = np.nan
+
+    with pytest.raises(ValueError):
+        verificar_previsoes(previsoes, DIA)

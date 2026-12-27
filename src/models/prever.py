@@ -21,6 +21,32 @@ def linhas_do_dia(
     return do_dia["time"], X
 
 
+def horas_do_dia(dia: pd.Timestamp) -> pd.DatetimeIndex:
+    """As horas de um dia de Madrid, em UTC: 24, ou 23 e 25 nos dias da mudança de hora."""
+    fim = dia + pd.DateOffset(days=1)
+    return pd.date_range(dia, fim, freq="h", inclusive="left").tz_convert("UTC")
+
+
+def verificar_previsoes(previsoes: pd.DataFrame, dia: pd.Timestamp) -> None:
+    """Pára se as previsões de `dia` não estiverem completas e certas, antes de serem guardadas:
+    DadosEmFalta se faltarem horas (é para tentar mais tarde), ValueError se houver horas
+    repetidas ou previsões em falta (é uma avaria)."""
+    esperadas = horas_do_dia(dia)
+    for versao, linhas in previsoes.groupby("versao"):
+        if linhas["time"].duplicated().any():
+            raise ValueError(f"{versao}: há horas repetidas nas previsões de {dia.date()}.")
+        if linhas["previsto"].isna().any():
+            raise ValueError(f"{versao}: há previsões em falta para {dia.date()}.")
+        if len(linhas) > len(esperadas):
+            raise ValueError(
+                f"{versao}: {len(linhas)} horas para um dia de {len(esperadas)} ({dia.date()})."
+            )
+        if len(linhas) < len(esperadas):
+            raise DadosEmFalta(
+                f"{versao}: {len(linhas)} de {len(esperadas)} horas de {dia.date()}."
+            )
+
+
 def prever_dia(real: pd.DataFrame, prevista: pd.DataFrame, dia: pd.Timestamp) -> pd.DataFrame:
     """Treina as duas versões com as horas anteriores a `dia`, e prevê as horas de `dia`.
     Devolve uma tabela com a hora, a versão e o preço previsto."""
@@ -46,4 +72,6 @@ def prever_dia(real: pd.DataFrame, prevista: pd.DataFrame, dia: pd.Timestamp) ->
         pd.DataFrame({"time": tempos_dia, "versao": "v2", "previsto": modelo.predict(X_dia)})
     )
 
-    return pd.concat(previsoes, ignore_index=True)
+    resultado = pd.concat(previsoes, ignore_index=True)
+    verificar_previsoes(resultado, dia)
+    return resultado
