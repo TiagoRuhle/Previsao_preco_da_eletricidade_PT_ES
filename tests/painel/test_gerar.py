@@ -3,7 +3,9 @@ import pandas as pd
 
 from src.config import FUSO
 from src.painel.gerar import (
+    com_baseline,
     erro_por_versao,
+    erros_comparados,
     grafico_amanha,
     grafico_passado,
     juntar,
@@ -122,3 +124,34 @@ def test_pagina_sem_precos_reais():
     html = pagina(juntas)
 
     assert "Ainda não há preços reais" in html
+
+
+def test_com_baseline_usa_o_preco_de_24_horas_antes():
+    juntas = pd.concat(
+        [juntas_de_um_dia("2026-12-27", 80.0), juntas_de_um_dia("2026-12-28", 100.0)],
+        ignore_index=True,
+    )
+
+    resultado = com_baseline(juntas)
+
+    dia_27 = resultado.iloc[:48]
+    dia_28 = resultado.iloc[48:]
+    assert dia_27["ontem"].isna().all()
+    assert (dia_28["ontem"] == 80.0).all()
+
+
+def test_erros_comparados_usa_as_mesmas_horas():
+    # Preparar: o dia 27 a 80 €/MWh e o dia 28 a 100; as duas versões preveem sempre 100.
+    juntas = pd.concat(
+        [juntas_de_um_dia("2026-12-27", 80.0), juntas_de_um_dia("2026-12-28", 100.0)],
+        ignore_index=True,
+    )
+
+    mae, n_dias = erros_comparados(juntas)
+
+    # Verificar: só o dia 28 conta (o 27 não tem "ontem"). Nesse dia, as versões acertam
+    # (100 contra 100), e o "igual a ontem" erra 20 (80 contra 100).
+    assert n_dias == 1
+    assert mae["v1"] == 0.0
+    assert mae["v2"] == 0.0
+    assert mae["igual a ontem"] == 20.0
