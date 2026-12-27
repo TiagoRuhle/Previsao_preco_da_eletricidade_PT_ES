@@ -157,6 +157,22 @@ Como funciona, todas as manhãs:
    é gerada de novo e publicada no GitHub Pages, com o erro das duas versões e o da regra
    "igual a ontem", calculados nos mesmos dias.
 
+```mermaid
+flowchart LR
+    cron["cron-job.org<br/>7h20 a 10h20 de Madrid"] -->|workflow_dispatch| ingest
+
+    subgraph gha["GitHub Actions (diario.yml)"]
+        direction LR
+        ingest["Ingestão"] --> validacao["Validação"] --> features["Features"] --> prever["Previsão<br/>v1 e v2"]
+    end
+
+    entsoe[("ENTSO-E<br/>preços e consumo")] --> ingest
+    meteo[("Open-Meteo<br/>meteorologia real e prevista")] --> ingest
+    cache[("Cache do Actions<br/>pasta data/")] <--> ingest
+    prever --> csv["previsoes/*.csv<br/>no Git"]
+    csv --> pagina["Página<br/>src/painel"] --> pages["GitHub Pages"]
+```
+
 Com os dois CSV, qualquer pessoa pode recalcular o erro sem token, sem cache e sem correr o
 pipeline.
 
@@ -179,6 +195,19 @@ As 12 features, todas conhecidas às 11h de D−1:
 | Preços passados | O preço da mesma hora há 24, 48 e 168 horas; a média do dia anterior e dos 7 dias anteriores |
 | Consumo | A previsão de consumo de Espanha (ENTSO-E) |
 | Meteorologia prevista | Vento a 100 m, radiação solar e temperatura: a média de 7 pontos, previstas 48 horas antes |
+
+**Porquê o LightGBM.** Os dados são uma tabela, com relações que não são lineares (o vento
+quase não mexe no preço abaixo dos 25 km/h, e muito acima disso) e com interações (o sol pesa
+mais ao meio-dia, e mais no inverno). Um modelo de árvores apanha as duas coisas sem ser
+preciso criá-las à mão, e a regressão linear ficou 1,4 €/MWh atrás na validação. Além disso,
+lida sozinho com valores em falta e treina em segundos, o que permite retreinar todos os dias.
+Uma rede neuronal precisaria de muito mais dados para bater um modelo de árvores numa tabela
+com 12 colunas.
+
+**Só dois hiperparâmetros afinados**, de propósito: com muitas combinações testadas na mesma
+validação, a melhor é quase sempre otimista (a "maldição do vencedor"). O `learning_rate` e o
+número de árvores foram escolhidos no [notebook 09](notebooks/09_afinacao.ipynb), e os
+restantes ficaram nos valores de fábrica.
 
 As features mais necessárias, medidas tirando uma de cada vez
 ([notebook 08](notebooks/08_experiencias.ipynb)), são o **vento** e o **dia da semana**: o
@@ -393,6 +422,11 @@ A CI corre os três comandos a cada push.
   guardadas, sai logo. Se os dados de amanhã ainda não foram publicados, sai sem erro
   (`DadosEmFalta`) e fica para a tentativa seguinte. Qualquer outro erro pára tudo e fica a
   vermelho.
+- **Nenhuma previsão incompleta é guardada.** Antes de guardar, as previsões de cada versão
+  são verificadas: as horas do dia de Madrid (24, ou 23 e 25 nos dias da mudança de hora),
+  sem horas repetidas e sem valores em falta. Se faltarem horas, os dados ainda não saíram
+  todos, e fica para a tentativa seguinte; sem isto, uma previsão parcial seria guardada, e as
+  tentativas seguintes já não a completavam. Qualquer outro problema é uma avaria.
 - **Os preços reais também vão para o Git**, e não só as previsões: assim, o erro pode ser
   verificado só com o que está no repositório.
 - **A página é gerada, não guardada.** O Git guarda o que a gera (as previsões, os preços e o
@@ -406,12 +440,24 @@ A CI corre os três comandos a cada push.
   uma action. Um PR verde não chega: o CI não corre o workflow diário, por isso as
   atualizações das actions dele são confirmadas com uma execução manual.
 
-## Limitações conhecidas
+## Limitações e manutenção
 
 - **O calendário e os feriados só vão até ao fim de 2027.** Têm de ser estendidos antes
   disso, ou a execução diária pára.
 - **O token do cron-job.org expira em dezembro de 2027**, e tem de ser renovado.
 - **Os pontos meteorológicos não seguem a produção real** (ver as decisões sobre os dados).
+
+### Renovar o token do cron-job.org (antes de 20/12/2027)
+
+1. No GitHub: **Settings** → **Developer settings** → **Personal access tokens** →
+   **Fine-grained tokens** → **Generate new token**.
+2. Acesso só a este repositório, e só a permissão **Actions: Read and write**. Validade de um ano.
+3. No cron-job.org, no cronjob "Previsão diária", trocar o valor do cabeçalho `Authorization`
+   por `Bearer ` seguido do token novo.
+4. Fazer um **Test run** (a resposta deve ser 200) e apagar o token antigo no GitHub.
+
+Se o token expirar antes, o cron-job.org manda um email (o GitHub responde 401), e o
+`schedule` do próprio GitHub continua a correr como reserva, sem garantia de hora.
 
 ## Próximos passos
 
