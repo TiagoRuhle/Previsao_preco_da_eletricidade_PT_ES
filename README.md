@@ -421,15 +421,17 @@ A CI corre os três comandos a cada push.
   disso, o script ainda prevê, mas não guarda. E uma previsão guardada nunca é reescrita: se o
   script correr outra vez, fica a primeira.
 - **O disparo é externo.** O agendamento do próprio GitHub (`schedule`) não garante a hora: no
-  primeiro dia, as execuções atrasaram-se mais de 7 horas, e nos dois seguintes não correram
-  de todo. O workflow passou a ser disparado pelo cron-job.org, pela API do GitHub
-  (`workflow_dispatch`), e o `schedule` ficou como reserva.
+  primeiro dia, as execuções atrasaram-se mais de 7 horas, e nos seguintes ou não correram ou
+  correram depois das 11h, quando as previsões já não podem ser guardadas. O workflow é
+  disparado pelo cron-job.org, pela API do GitHub (`workflow_dispatch`), e o `schedule` foi
+  retirado: nem como reserva servia.
 - **Quatro tentativas entre as 10h e as 11h, e cada uma sabe o que fazer.** A previsão de
-  consumo do dia seguinte só é publicada por volta das 10h de Madrid: no primeiro dia, as
-  tentativas das 7h20, 8h20 e 9h20 só encontraram uma das 24 horas de amanhã. Por isso, as
-  tentativas são às 10h05, 10h20, 10h35 e 10h50. Se as previsões de amanhã já estão guardadas,
-  sai logo. Se os dados de amanhã ainda não saíram todos, sai sem erro (`DadosEmFalta`) e fica
-  para a tentativa seguinte. Qualquer outro erro pára tudo e fica a vermelho.
+  consumo de Portugal para o dia seguinte só é publicada por volta das 10h de Madrid (a de
+  Espanha sai mais cedo): no primeiro dia, as tentativas das 7h20, 8h20 e 9h20 só encontraram
+  uma das 24 horas de amanhã. Por isso, as tentativas são às 10h05, 10h20, 10h35 e 10h50. Se as
+  previsões de amanhã já estão guardadas, sai logo. Se os dados de amanhã ainda não saíram
+  todos, sai sem erro (`DadosEmFalta`) e fica para a tentativa seguinte. Qualquer outro erro
+  pára tudo e fica a vermelho.
 - **Nenhuma previsão incompleta é guardada.** Antes de guardar, as previsões de cada versão
   são verificadas: as horas do dia de Madrid (24, ou 23 e 25 nos dias da mudança de hora),
   sem horas repetidas e sem valores em falta. Se faltarem horas, os dados ainda não saíram
@@ -454,6 +456,9 @@ A CI corre os três comandos a cada push.
   disso, ou a execução diária pára.
 - **O token do cron-job.org expira em dezembro de 2027**, e tem de ser renovado.
 - **Os pontos meteorológicos não seguem a produção real** (ver as decisões sobre os dados).
+- **As previsões esperam pelo consumo previsto de Portugal**, que só sai por volta das 10h de
+  Madrid, embora o modelo não o use: a tabela das features só tem as horas com dados dos dois
+  países. Por isso, as previsões só podem ser feitas entre as 10h e as 11h.
 
 ### Renovar o token do cron-job.org (antes de 20/12/2027)
 
@@ -469,6 +474,8 @@ Se o token expirar antes, o cron-job.org manda um email (o GitHub responde 401),
 
 ## Próximos passos
 
+- **Deixar de esperar pelo consumo de Portugal**, que o modelo não usa: a tabela das features
+  passa a ter as horas com os dados de Espanha, e as previsões podem sair horas mais cedo.
 - **Avaliar o teste em tempo real** ao fim de 2 a 3 meses, e comparar as duas versões com
   previsões que ninguém pôde escolher.
 - **Uma versão 3 com a meteorologia de cada ponto**, em vez da média dos sete. O vento e o sol
