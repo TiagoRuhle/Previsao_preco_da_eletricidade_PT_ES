@@ -8,6 +8,7 @@ from src.painel.gerar import (
     erros_comparados,
     grafico_amanha,
     grafico_passado,
+    imagem_amanha,
     juntar,
     ler_dados,
     pagina,
@@ -165,3 +166,23 @@ def test_pagina_mostra_as_datas_em_hora_de_madrid():
 
     assert "feitas a 27/12/2026 às 08:23" in html
     assert "atualizada a 27/12/2026 às 09:00" in html
+
+
+def test_pagina_tem_a_pre_visualizacao_para_as_redes_sociais():
+    juntas = juntas_de_um_dia("2026-12-28", np.nan)
+
+    html = pagina(juntas, pd.Timestamp("2026-12-27 08:00", tz="UTC"))
+
+    assert 'property="og:image"' in html
+    assert "painel.png" in html
+
+
+def test_imagem_amanha_tem_o_tamanho_das_pre_visualizacoes(tmp_path):
+    juntas = juntas_de_um_dia("2026-12-28", np.nan)
+    caminho = tmp_path / "painel.png"
+
+    imagem_amanha(juntas, pd.Timestamp("2026-12-28", tz=FUSO), caminho)
+
+    from PIL import Image
+
+    assert Image.open(caminho).size == (1200, 627)
