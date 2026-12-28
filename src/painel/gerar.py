@@ -2,13 +2,22 @@
 
 from pathlib import Path
 
+import matplotlib
 import pandas as pd
 import plotly.graph_objects as go
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 from src.config import ALVO, FUSO, PAGINA, PREVISOES, REAIS
 
 CORES = {"v1": "#1f77b4", "v2": "#ff7f0e", ALVO: "#333333"}
 URL_REPOSITORIO = "https://github.com/TiagoRuhle/Previsao_preco_da_eletricidade_PT_ES"
+URL_PAINEL = "https://tiagoruhle.github.io/Previsao_preco_da_eletricidade_PT_ES/"
+DESCRICAO = (
+    "Previsões diárias do preço de cada hora no mercado ibérico de eletricidade, "
+    "feitas antes das 11h e comparadas com o preço real."
+)
 BASELINE = "igual a ontem"
 
 
@@ -74,6 +83,7 @@ def grafico_amanha(juntas: pd.DataFrame, dia: pd.Timestamp) -> go.Figure:
         )
     fig.update_layout(
         title=f"Previsões para {dia:%d/%m/%Y}",
+        xaxis_title="Hora (Madrid)",
         yaxis_title="€/MWh",
         hovermode="x unified",
         xaxis_tickformat="%Hh",
@@ -110,6 +120,25 @@ def grafico_passado(juntas: pd.DataFrame, dias: int = 7) -> go.Figure:
         hovermode="x unified",
     )
     return fig
+
+
+def imagem_amanha(juntas: pd.DataFrame, dia: pd.Timestamp, caminho: Path) -> None:
+    """Grava em PNG o gráfico das previsões de `dia`, no tamanho das pré-visualizações
+    das redes sociais (1200 × 627)."""
+    fig, ax = plt.subplots(figsize=(12, 6.27), dpi=100)
+    for versao, linhas in linhas_do_dia(juntas, dia).groupby("versao"):
+        horas = linhas["time"].dt.tz_convert(FUSO).dt.hour
+        ax.plot(horas, linhas["previsto"], label=versao, color=CORES[versao], linewidth=2.5)
+    ax.set_title(f"Previsão do preço da eletricidade para {dia:%d/%m/%Y}", fontsize=20, loc="left")
+    ax.set_xlabel("Hora (Madrid)")
+    ax.set_ylabel("€/MWh")
+    ax.set_xticks(range(0, 24, 3))
+    ax.set_xticklabels([f"{h:02d}h" for h in range(0, 24, 3)])
+    ax.grid(alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(caminho)
+    plt.close(fig)
 
 
 def ler_dados(previsoes: Path, reais: Path) -> pd.DataFrame:
@@ -159,6 +188,15 @@ def pagina(juntas: pd.DataFrame, agora: pd.Timestamp) -> str:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Previsão do preço da eletricidade em Portugal</title>
+  <meta name="description" content="{DESCRICAO}">
+  <meta property="og:title" content="Previsão do preço da eletricidade em Portugal">
+  <meta property="og:description" content="{DESCRICAO}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{URL_PAINEL}">
+  <meta property="og:image" content="{URL_PAINEL}painel.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="627">
+  <meta name="twitter:card" content="summary_large_image">
   <style>
     body {{ font-family: system-ui, sans-serif; max-width: 1100px; margin: 0 auto; padding: 1rem; }}
   </style>
@@ -181,4 +219,6 @@ if __name__ == "__main__":
     juntas = ler_dados(PREVISOES, REAIS)
     PAGINA.parent.mkdir(parents=True, exist_ok=True)
     PAGINA.write_text(pagina(juntas, pd.Timestamp.now(tz="UTC")), encoding="utf-8")
+    dia = juntas["time"].max().tz_convert(FUSO).normalize()
+    imagem_amanha(juntas, dia, PAGINA.parent / "painel.png")
     print(f"Página escrita em {PAGINA}")
