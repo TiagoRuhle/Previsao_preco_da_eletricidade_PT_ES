@@ -3,18 +3,13 @@ name: Previsão diária
 on:
   schedule:
     # Reserva. O disparo principal é externo (cron-job.org), por workflow_dispatch, às
-    # mesmas horas: o agendamento do GitHub atrasou-se mais de 7 horas no primeiro dia,
-    # e no segundo não correu de todo. Se os dois correrem, o script sai logo
-    # ("Já há previsões"). Em hora de Madrid, todo o ano.
-    - cron: "20 7 * * *"
+    # mesmas horas: o agendamento do GitHub atrasou-se mais de 7 horas no primeiro dia, e
+    # nos dois seguintes não correu de todo. As tentativas são entre as 10h e as 11h porque a
+    # previsão de consumo de amanhã só sai por volta das 10h. Se correrem as duas, o script
+    # sai logo ("Já há previsões"). Em hora de Madrid, todo o ano.
+    - cron: "5,20,35,50 10 * * *"
       timezone: "Europe/Madrid"
-    - cron: "20 8 * * *"
-      timezone: "Europe/Madrid"
-    - cron: "20 9 * * *"
-      timezone: "Europe/Madrid"
-    - cron: "20 10 * * *"
-      timezone: "Europe/Madrid"
-  workflow_dispatch: # cron-job.org
+  workflow_dispatch: # o cron-job.org e o botão "Run workflow"
 
 permissions:
   contents: write  # para fazer o commit das previsões

@@ -145,17 +145,16 @@ Da [análise dos erros](notebooks/10_analise_erros.ipynb):
 
 ## Previsões em tempo real
 
-Todos os dias, antes das 11h de Madrid, as duas versões preveem as 24 horas do dia seguinte,
-e as previsões ficam guardadas no Git **antes** de os preços serem publicados (às 13h).
-As previsões ficam registadas no histórico do Git antes de os preços serem publicados, o
-pipeline nunca as reescreve, e o `main` não aceita `push --force` (que reescreveria o
+Todos os dias, antes das 11h de Madrid, as duas versões preveem as 24 horas do dia seguinte.
+As previsões ficam registadas no histórico do Git antes de os preços serem publicados (às
+13h), o pipeline nunca as reescreve, e o `main` não aceita `push --force` (que reescreveria o
 histórico). Cada commit de previsões corresponde a uma execução do GitHub Actions, com a hora
 registada pelo GitHub. É o teste mais honesto possível, e é o verdadeiro teste da versão 2.
 
 Como funciona, todas as manhãs:
 
-1. Um serviço externo (cron-job.org) dispara o workflow do GitHub Actions às 7h20, 8h20, 9h20
-   e 10h20 de Madrid.
+1. Um serviço externo (cron-job.org) dispara o workflow do GitHub Actions às 10h05, 10h20, 10h35
+   e 10h50 de Madrid.
 2. O pipeline atualiza os dados (só descarrega o que falta), treina as duas versões e prevê o
    dia seguinte.
 3. As previsões vão para [`previsoes/previsoes.csv`](previsoes/previsoes.csv), e os preços
@@ -166,7 +165,7 @@ Como funciona, todas as manhãs:
 
 ```mermaid
 flowchart LR
-    cron["cron-job.org<br/>7h20 a 10h20 de Madrid"] -->|workflow_dispatch| ingest
+    cron["cron-job.org<br/>10h05 a 10h50 de Madrid"] -->|workflow_dispatch| ingest
 
     subgraph gha["GitHub Actions (diario.yml)"]
         direction LR
@@ -425,10 +424,12 @@ A CI corre os três comandos a cada push.
   primeiro dia, as execuções atrasaram-se mais de 7 horas, e nos dois seguintes não correram
   de todo. O workflow passou a ser disparado pelo cron-job.org, pela API do GitHub
   (`workflow_dispatch`), e o `schedule` ficou como reserva.
-- **Quatro tentativas, e cada uma sabe o que fazer.** Se as previsões de amanhã já estão
-  guardadas, sai logo. Se os dados de amanhã ainda não foram publicados, sai sem erro
-  (`DadosEmFalta`) e fica para a tentativa seguinte. Qualquer outro erro pára tudo e fica a
-  vermelho.
+- **Quatro tentativas entre as 10h e as 11h, e cada uma sabe o que fazer.** A previsão de
+  consumo do dia seguinte só é publicada por volta das 10h de Madrid: no primeiro dia, as
+  tentativas das 7h20, 8h20 e 9h20 só encontraram uma das 24 horas de amanhã. Por isso, as
+  tentativas são às 10h05, 10h20, 10h35 e 10h50. Se as previsões de amanhã já estão guardadas,
+  sai logo. Se os dados de amanhã ainda não saíram todos, sai sem erro (`DadosEmFalta`) e fica
+  para a tentativa seguinte. Qualquer outro erro pára tudo e fica a vermelho.
 - **Nenhuma previsão incompleta é guardada.** Antes de guardar, as previsões de cada versão
   são verificadas: as horas do dia de Madrid (24, ou 23 e 25 nos dias da mudança de hora),
   sem horas repetidas e sem valores em falta. Se faltarem horas, os dados ainda não saíram
