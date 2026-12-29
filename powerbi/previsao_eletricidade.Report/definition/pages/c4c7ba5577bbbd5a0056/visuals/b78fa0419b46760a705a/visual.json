@@ -57,7 +57,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Table"
+                      "Entity": "_Medidas"
                     }
                   },
                   "Property": "Preço médio (€/MWh)"
@@ -167,7 +167,7 @@
           "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "Table"
+                "Entity": "_Medidas"
               }
             },
             "Property": "Preço médio (€/MWh)"

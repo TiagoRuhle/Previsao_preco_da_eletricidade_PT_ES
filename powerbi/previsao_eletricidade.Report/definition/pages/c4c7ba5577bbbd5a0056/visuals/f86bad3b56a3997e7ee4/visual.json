@@ -20,7 +20,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Table"
+                      "Entity": "_Medidas"
                     }
                   },
                   "Property": "% de horas negativas"
@@ -43,7 +43,7 @@
           "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "Table"
+                "Entity": "_Medidas"
               }
             },
             "Property": "% de horas negativas"

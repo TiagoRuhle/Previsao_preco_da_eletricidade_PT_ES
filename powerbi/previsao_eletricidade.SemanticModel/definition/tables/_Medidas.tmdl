@@ -1,0 +1,109 @@
+table _Medidas
+	lineageTag: 21c31ec1-4c97-426b-919a-6b39bc39ad8a
+
+	measure 'Preço médio (€/MWh)' = AVERAGE ( factos_horas[preco] )
+		lineageTag: 00a66e6b-c38a-4d34-ab3f-a1fa420bf6f9
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Horas = COUNT(factos_horas[preco])
+		formatString: 0
+		lineageTag: 74951eaa-e3c2-45d4-af46-93843a19a67c
+
+	measure 'Horas com preço negativo' = CALCULATE ( [Horas], factos_horas[preco] < 0 ) + 0
+		formatString: 0
+		lineageTag: 11cc12ce-6486-4808-96e5-ab806f64d68a
+
+	measure '% de horas negativas' = DIVIDE([Horas com preço negativo], [Horas])
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: d18d6fda-a14f-4ed7-8be7-90ecf8d55c74
+
+	measure 'Preço máximo' = ```
+			MAX(factos_horas[preco]) 
+			```
+		lineageTag: ef9c479d-82fc-4fd7-a455-03fff68146f4
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'MAE (modelo)' =
+			
+			VAR avaliaveis =
+			    FILTER (
+			        avaliacao,
+			        NOT ISBLANK ( avaliacao[real] ) && NOT ISBLANK ( avaliacao[ontem] )
+			    )
+			RETURN
+			    AVERAGEX ( avaliaveis, ABS ( avaliacao[previsto] - avaliacao[real] ) )
+		lineageTag: 3794c68d-ddfa-49a7-a91c-07648214719b
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'MAE v1' = CALCULATE ( [MAE (modelo)], avaliacao[versao] = "v1" )
+		lineageTag: 22549bf3-2fa9-4fd9-99bc-c8bb3fd35676
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'MAE v2' = CALCULATE ( [MAE (modelo)], avaliacao[versao] = "v2" )
+		lineageTag: 3b5d48d5-8939-4def-95cf-4c8f7094a4ec
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'MAE (igual a ontem)' =
+			
+			VAR avaliaveis =
+			    FILTER (
+			        avaliacao,
+			        NOT ISBLANK ( avaliacao[real] ) && NOT ISBLANK ( avaliacao[ontem] )
+			    )
+			RETURN
+			    AVERAGEX ( avaliaveis, ABS ( avaliacao[ontem] - avaliacao[real] ) )
+		lineageTag: e240e281-f121-4415-b9a9-6cd919b08b23
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Dias avaliados' =
+			
+			CALCULATE (
+			    DISTINCTCOUNT ( avaliacao[data] ),
+			    NOT ISBLANK ( avaliacao[real] ),
+			    NOT ISBLANK ( avaliacao[ontem] )
+			)
+		formatString: 0
+		lineageTag: 039559e2-14d5-47fc-bec9-77a899b5215c
+
+	measure 'Previsto v1' = CALCULATE ( AVERAGE ( avaliacao[previsto] ), avaliacao[versao] = "v1" )
+		lineageTag: 6bc8a065-46ec-4875-9012-483ac4d3b780
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Previsto v2' = CALCULATE ( AVERAGE ( avaliacao[previsto] ), avaliacao[versao] = "v2" )
+		lineageTag: 46aa40bc-5286-44c6-8c69-6dea55377c16
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Preço real' = AVERAGE ( avaliacao[real] )
+		lineageTag: 62e490fe-9147-43c0-b1c4-21b33b4cb753
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column _Medidas
+		dataType: string
+		lineageTag: 5aa3d881-0984-4873-a56e-eaa3ad1143d6
+		summarizeBy: none
+		sourceColumn: _Medidas
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Medidas = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [_Medidas = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"_Medidas", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+

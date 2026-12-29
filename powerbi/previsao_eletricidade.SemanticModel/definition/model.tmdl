@@ -4,19 +4,21 @@ model Model
 	sourceQueryCulture: en-GB
 	valueFilterBehavior: independent
 	dataAccessOptions
+		fastCombine
 		legacyRedirects
 		returnErrorValuesAsNull
 
-annotation __PBI_TimeIntelligenceEnabled = 1
+annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["factos_horas","dim_data","dim_hora","Table"]
+annotation PBI_QueryOrder = ["factos_horas","dim_data","dim_hora","_Medidas","avaliacao","reais","para_madrid","reais_ontem"]
 
 annotation PBI_ProTooling = ["DevMode"]
 
 ref table factos_horas
 ref table dim_data
 ref table dim_hora
-ref table Table
+ref table _Medidas
+ref table avaliacao
 
 ref cultureInfo en-GB
 

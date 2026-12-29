@@ -1,0 +1,48 @@
+expression para_madrid =
+		// A hora de Madrid de uma hora com fuso: UTC+2 entre o último domingo de março e o último
+		// domingo de outubro (às 01:00 UTC, a regra da União Europeia), UTC+1 no resto do ano.
+		(t as datetimezone) as datetime =>
+		let
+		    utc = DateTimeZone.RemoveZone(DateTimeZone.SwitchZone(t, 0)),
+		    ano = Date.Year(utc),
+		    fim_marco = #datetime(ano, 3, 31, 1, 0, 0),
+		    inicio_verao = fim_marco - #duration(Date.DayOfWeek(fim_marco, Day.Sunday), 0, 0, 0),
+		    fim_outubro = #datetime(ano, 10, 31, 1, 0, 0),
+		    fim_verao = fim_outubro - #duration(Date.DayOfWeek(fim_outubro, Day.Sunday), 0, 0, 0),
+		    desvio = if utc >= inicio_verao and utc < fim_verao then 2 else 1
+		in
+		    utc + #duration(0, desvio, 0, 0)
+	lineageTag: a92b8746-2444-4188-9c55-9e65c4e65184
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Function
+
+expression reais_ontem =
+		let
+		    Source = reais,
+		    #"Added Custom" = Table.AddColumn(Source, "dia_seguinte", each [time] + #duration(1, 0, 0, 0)),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Added Custom",{{"dia_seguinte", type datetimezone}}),
+		    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"time"}),
+		    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns",{{"preco", "ontem"}})
+		in
+		    #"Renamed Columns"
+	lineageTag: 0f0e91fc-4cf5-4b15-8fa2-299180b46649
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
+expression reais =
+		let
+		    Source = Csv.Document(Web.Contents("https://raw.githubusercontent.com/TiagoRuhle/Previsao_preco_da_eletricidade_PT_ES/main/previsoes/reais.csv"),[Delimiter=",", Columns=2, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+		    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+		    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"time", type datetimezone}, {"preco", type number}}, "en-US")
+		in
+		    #"Changed Type"
+	lineageTag: fed79646-a9a5-46ea-8b2a-fd6554f31f86
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

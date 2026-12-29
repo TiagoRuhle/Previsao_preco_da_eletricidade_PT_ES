@@ -39,7 +39,7 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Table"
+                      "Entity": "_Medidas"
                     }
                   },
                   "Property": "Horas com preço negativo"
@@ -104,7 +104,7 @@
           "Measure": {
             "Expression": {
               "SourceRef": {
-                "Entity": "Table"
+                "Entity": "_Medidas"
               }
             },
             "Property": "Horas com preço negativo"

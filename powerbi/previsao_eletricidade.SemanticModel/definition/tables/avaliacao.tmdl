@@ -1,0 +1,119 @@
+table avaliacao
+	lineageTag: 29b3a9fd-bc73-4687-a14b-34089ce24680
+
+	column feita_em
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 157e92b6-b98e-429f-940e-15f056cea93f
+		summarizeBy: none
+		sourceColumn: feita_em
+
+		annotation SummarizationSetBy = Automatic
+
+	column time
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 9f033f46-f40a-4789-b78b-7eb5da05c377
+		summarizeBy: none
+		sourceColumn: time
+
+		annotation SummarizationSetBy = Automatic
+
+	column versao
+		dataType: string
+		lineageTag: a4bd7db0-a3df-464a-849f-3566378e1ccd
+		summarizeBy: none
+		sourceColumn: versao
+
+		annotation SummarizationSetBy = Automatic
+
+	column previsto
+		dataType: double
+		lineageTag: 0a62b14e-e1f4-4e70-ac1c-3c39ed14d93e
+		summarizeBy: sum
+		sourceColumn: previsto
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column real
+		dataType: double
+		lineageTag: ea7bbcdf-7904-44cc-bbe1-49bb4f85e5cc
+		summarizeBy: sum
+		sourceColumn: real
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column ontem
+		dataType: double
+		lineageTag: 396de2e8-6fcd-42c6-b40b-0a302cec7521
+		summarizeBy: sum
+		sourceColumn: ontem
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hora_madrid
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: c83a450e-7065-4dbb-95b0-476bdbb8a69e
+		summarizeBy: none
+		sourceColumn: hora_madrid
+
+		annotation SummarizationSetBy = Automatic
+
+	column data
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 65334761-abe5-4db6-bfda-28dc39a037ae
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hora
+		dataType: int64
+		formatString: 0
+		lineageTag: 236d0cc3-a363-4872-be4d-e6836f7d9f27
+		summarizeBy: none
+		sourceColumn: hora
+
+		annotation SummarizationSetBy = Automatic
+
+	partition avaliacao = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(Web.Contents("https://raw.githubusercontent.com/TiagoRuhle/Previsao_preco_da_eletricidade_PT_ES/main/previsoes/previsoes.csv"),[Delimiter=",", Columns=4, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers", {{"feita_em", type datetimezone}, {"time", type datetimezone}, {"versao", type text}, {"previsto", type number}}, "en-US"),
+				    #"Merged Queries" = Table.NestedJoin(#"Changed Type", {"time"}, reais, {"time"}, "reais", JoinKind.LeftOuter),
+				    #"Expanded reais" = Table.ExpandTableColumn(#"Merged Queries", "reais", {"preco"}, {"reais.preco"}),
+				    #"Renamed Columns" = Table.RenameColumns(#"Expanded reais",{{"reais.preco", "real"}}),
+				    #"Merged Queries1" = Table.NestedJoin(#"Renamed Columns", {"time"}, reais_ontem, {"dia_seguinte"}, "reais_ontem", JoinKind.LeftOuter),
+				    #"Expanded reais_ontem" = Table.ExpandTableColumn(#"Merged Queries1", "reais_ontem", {"dia_seguinte"}, {"reais_ontem.dia_seguinte"}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Expanded reais_ontem",{"reais_ontem.dia_seguinte"}),
+				    #"Merged Queries2" = Table.NestedJoin(#"Removed Columns", {"time"}, reais_ontem, {"dia_seguinte"}, "reais_ontem", JoinKind.LeftOuter),
+				    #"Added Custom" = Table.AddColumn(#"Merged Queries2", "hora_madrid", each para_madrid([time])),
+				    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom",{{"hora_madrid", type datetime}}),
+				    #"Added Custom1" = Table.AddColumn(#"Changed Type1", "data", each DateTime.Date([hora_madrid])),
+				    #"Changed Type2" = Table.TransformColumnTypes(#"Added Custom1",{{"data", type date}}),
+				    #"Added Custom2" = Table.AddColumn(#"Changed Type2", "hora", each Time.Hour([hora_madrid])),
+				    #"Changed Type3" = Table.TransformColumnTypes(#"Added Custom2",{{"hora", Int64.Type}}),
+				    #"Expanded reais_ontem1" = Table.ExpandTableColumn(#"Changed Type3", "reais_ontem", {"ontem"}, {"reais_ontem.ontem"}),
+				    #"Renamed Columns1" = Table.RenameColumns(#"Expanded reais_ontem1",{{"reais_ontem.ontem", "ontem"}})
+				in
+				    #"Renamed Columns1"
+
+	changedProperty = Name
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

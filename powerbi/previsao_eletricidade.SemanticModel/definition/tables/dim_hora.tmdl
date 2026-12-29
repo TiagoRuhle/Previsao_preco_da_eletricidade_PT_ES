@@ -26,7 +26,7 @@ table dim_hora
 		isHidden
 		formatString: 0
 		lineageTag: 431ab60f-dc83-4f3f-94ff-15acb32f1eaf
-		summarizeBy: none
+		summarizeBy: sum
 		sourceColumn: ordem_periodo
 
 		changedProperty = IsHidden
