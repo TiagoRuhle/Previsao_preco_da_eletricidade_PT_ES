@@ -91,7 +91,7 @@ table factos_horas
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents("C:\projetos\previsao-eletricidade\data\powerbi\factos_horas.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Source = Parquet.Document(File.Contents(PastaDados & "factos_horas.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"data", type date}})
 				in
 				    #"Changed Type"

@@ -102,7 +102,7 @@ table dim_data
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents("C:\projetos\previsao-eletricidade\data\powerbi\dim_data.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    Source = Parquet.Document(File.Contents(PastaDados & "dim_data.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
 				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"data", type date}})
 				in
 				    #"Changed Type"

@@ -37,7 +37,7 @@ table dim_hora
 		mode: import
 		source =
 				let
-				    Source = Parquet.Document(File.Contents("C:\projetos\previsao-eletricidade\data\powerbi\dim_hora.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				    Source = Parquet.Document(File.Contents(PastaDados & "dim_hora.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
 				in
 				    Source
 

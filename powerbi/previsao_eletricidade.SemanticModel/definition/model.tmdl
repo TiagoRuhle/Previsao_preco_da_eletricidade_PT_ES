@@ -10,7 +10,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["factos_horas","dim_data","dim_hora","_Medidas","avaliacao","reais","para_madrid","reais_ontem"]
+annotation PBI_QueryOrder = ["factos_horas","dim_data","dim_hora","_Medidas","avaliacao","reais","para_madrid","reais_ontem","PastaDados"]
 
 annotation PBI_ProTooling = ["DevMode"]
 

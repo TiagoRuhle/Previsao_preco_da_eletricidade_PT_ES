@@ -292,9 +292,9 @@ O mesmo projeto, num relatório em Power BI, na pasta [`powerbi/`](powerbi/) (fo
   função M que aplica a regra europeia da hora de verão.
 
 Para abrir: o [Power BI Desktop](https://www.microsoft.com/power-bi/desktop) (gratuito, só no
-Windows). A página do teste em tempo real atualiza-se com **Refresh**; a do mercado precisa de
-correr antes o `python -m src.powerbi.exportar`, e de ajustar o caminho dos ficheiros
-Parquet ao PC onde for aberto.
+Windows). A página do teste em tempo real atualiza-se com **Refresh**. A do mercado lê as
+tabelas exportadas pelo `python -m src.powerbi.exportar`, numa pasta definida pelo parâmetro
+`PastaDados` (no Power Query, **Edit Parameters**).
 
 ## Fontes de dados
 
@@ -500,8 +500,6 @@ Se o token expirar antes, o cron-job.org manda um email (o GitHub responde 401),
 
 ## Próximos passos
 
-- **Deixar de esperar pelo consumo de Portugal**, que o modelo não usa: a tabela das features
-  passa a ter as horas com os dados de Espanha, e as previsões podem sair horas mais cedo.
 - **Avaliar o teste em tempo real** ao fim de 2 a 3 meses, e comparar as duas versões com
   previsões que ninguém pôde escolher.
 - **Uma versão 3 com a meteorologia de cada ponto**, em vez da média dos sete. O vento e o sol

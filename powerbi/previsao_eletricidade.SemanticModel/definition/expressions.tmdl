@@ -46,3 +46,10 @@ expression reais =
 
 	annotation PBI_ResultType = Table
 
+expression PastaDados = "C:\projetos\previsao-eletricidade\data\powerbi\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 35f0f2cd-0d69-450e-8561-40e41dc32619
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Text
+
