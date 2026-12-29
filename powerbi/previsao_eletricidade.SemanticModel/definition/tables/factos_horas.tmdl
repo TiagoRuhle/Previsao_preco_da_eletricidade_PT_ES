@@ -1,0 +1,102 @@
+table factos_horas
+	lineageTag: 206984cc-e1cc-4d62-875d-a6d4e71cb445
+
+	column data
+		dataType: dateTime
+		isHidden
+		formatString: Long Date
+		lineageTag: 7c7e5520-77a8-4a79-b567-383fd11c4774
+		summarizeBy: none
+		sourceColumn: data
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column hora
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a273eb00-ead0-4dae-94b0-3578f49a45e3
+		summarizeBy: none
+		sourceColumn: hora
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column preco
+		dataType: double
+		lineageTag: fb1ea63f-46fd-4745-8d08-bea632686f2d
+		summarizeBy: sum
+		sourceColumn: preco
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column consumo_pt
+		dataType: double
+		lineageTag: d4bcdc0e-b75c-4beb-ab91-d529caf1fb23
+		summarizeBy: sum
+		sourceColumn: consumo_pt
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column consumo_es
+		dataType: double
+		lineageTag: 2e0c3bf5-6450-4703-8df8-af2405cfb30d
+		summarizeBy: sum
+		sourceColumn: consumo_es
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column vento
+		dataType: double
+		lineageTag: fc225e77-69e4-4d23-9ca5-35bf87e14f5f
+		summarizeBy: sum
+		sourceColumn: vento
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column sol
+		dataType: double
+		lineageTag: 2ddec4e3-612c-48f2-998b-2b9791810454
+		summarizeBy: sum
+		sourceColumn: sol
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column temperatura
+		dataType: double
+		lineageTag: ce49f816-6ceb-4852-881b-4c242d21497a
+		summarizeBy: sum
+		sourceColumn: temperatura
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition factos_horas = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents("C:\projetos\previsao-eletricidade\data\powerbi\factos_horas.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"data", type date}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

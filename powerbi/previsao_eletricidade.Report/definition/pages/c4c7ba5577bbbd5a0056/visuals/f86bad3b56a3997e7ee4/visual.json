@@ -1,0 +1,56 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "f86bad3b56a3997e7ee4",
+  "position": {
+    "x": 1314.5288753799391,
+    "y": 0,
+    "z": 2,
+    "height": 105.04559270516717,
+    "width": 280.12158054711244,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Table"
+                    }
+                  },
+                  "Property": "% de horas negativas"
+                }
+              },
+              "queryRef": "Table.% de horas negativas",
+              "nativeQueryRef": "% de horas negativas"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "326dff44c4a8dc6e70b9",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Table"
+              }
+            },
+            "Property": "% de horas negativas"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

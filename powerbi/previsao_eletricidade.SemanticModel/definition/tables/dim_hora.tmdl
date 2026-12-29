@@ -1,0 +1,47 @@
+table dim_hora
+	lineageTag: c91f1951-f948-451c-bfcc-4fb7e5e908fb
+
+	column hora
+		dataType: int64
+		formatString: 0
+		lineageTag: f115ee3b-98a2-4943-aba0-187771f4e01b
+		summarizeBy: none
+		sourceColumn: hora
+
+		annotation SummarizationSetBy = Automatic
+
+	column periodo
+		dataType: string
+		lineageTag: 17ef12ec-beca-487d-983f-8bd42139abe6
+		summarizeBy: none
+		sourceColumn: periodo
+		sortByColumn: ordem_periodo
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_periodo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 431ab60f-dc83-4f3f-94ff-15acb32f1eaf
+		summarizeBy: none
+		sourceColumn: ordem_periodo
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_hora = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents("C:\projetos\previsao-eletricidade\data\powerbi\dim_hora.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null])
+				in
+				    Source
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

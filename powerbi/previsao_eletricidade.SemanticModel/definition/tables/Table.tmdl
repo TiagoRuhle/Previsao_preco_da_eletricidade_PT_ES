@@ -1,0 +1,46 @@
+table Table
+	lineageTag: 21c31ec1-4c97-426b-919a-6b39bc39ad8a
+
+	measure 'Preço médio (€/MWh)' = AVERAGE ( factos_horas[preco] )
+		lineageTag: 00a66e6b-c38a-4d34-ab3f-a1fa420bf6f9
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Horas = COUNT(factos_horas[preco])
+		formatString: 0
+		lineageTag: 74951eaa-e3c2-45d4-af46-93843a19a67c
+
+	measure 'Horas com preço negativo' = CALCULATE ( [Horas], factos_horas[preco] < 0 ) + 0
+		formatString: 0
+		lineageTag: 11cc12ce-6486-4808-96e5-ab806f64d68a
+
+	measure '% de horas negativas' = DIVIDE([Horas com preço negativo], [Horas])
+		formatString: 0.00%;-0.00%;0.00%
+		lineageTag: d18d6fda-a14f-4ed7-8be7-90ecf8d55c74
+
+	measure 'Preço máximo' = ```
+			MAX(factos_horas[preco]) 
+			```
+		lineageTag: ef9c479d-82fc-4fd7-a455-03fff68146f4
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column _Medidas
+		dataType: string
+		lineageTag: 5aa3d881-0984-4873-a56e-eaa3ad1143d6
+		summarizeBy: none
+		sourceColumn: _Medidas
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Table = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [_Medidas = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"_Medidas", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

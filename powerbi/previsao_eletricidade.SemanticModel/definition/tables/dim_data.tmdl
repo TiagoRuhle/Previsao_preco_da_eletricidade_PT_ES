@@ -1,0 +1,113 @@
+table dim_data
+	lineageTag: b2c83986-a557-403c-aebd-c42050f38368
+	dataCategory: Time
+
+	column data
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: 26e6cded-e078-45b3-97f7-816b69e9ab75
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+		annotation PBI_FormatHint = {"isDateTimeCustom":true}
+
+	column feriado_pt
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 9004273f-abcf-4ce3-8c9a-56050fd1a8e4
+		summarizeBy: none
+		sourceColumn: feriado_pt
+
+		annotation SummarizationSetBy = Automatic
+
+	column feriado_es
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 983b8586-0ab3-4418-be39-1187f4996fc9
+		summarizeBy: none
+		sourceColumn: feriado_es
+
+		annotation SummarizationSetBy = Automatic
+
+	column ano
+		dataType: int64
+		formatString: 0
+		lineageTag: d4a6d062-4d11-4f45-b892-e7ff7b2a6b8c
+		summarizeBy: none
+		sourceColumn: ano
+
+		annotation SummarizationSetBy = User
+
+	column mes
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5f8fe4af-fc7f-43c5-9bbe-278da28092f2
+		summarizeBy: none
+		sourceColumn: mes
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column nome_mes
+		dataType: string
+		lineageTag: 51e54b5c-fd7a-4e7a-95ba-00f4397f9830
+		summarizeBy: none
+		sourceColumn: nome_mes
+		sortByColumn: mes
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column num_dia_semana
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c788c1e9-07c0-4ebd-9fd0-0d39804bca4f
+		summarizeBy: none
+		sourceColumn: num_dia_semana
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = User
+
+	column dia_semana
+		dataType: string
+		lineageTag: aed7712d-6635-4d58-94fb-1b0cfd0b3947
+		summarizeBy: none
+		sourceColumn: dia_semana
+		sortByColumn: num_dia_semana
+
+		changedProperty = SortByColumn
+
+		annotation SummarizationSetBy = Automatic
+
+	column fim_de_semana
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 151da6fb-9746-47b2-b1bc-a0db2f9fa09f
+		summarizeBy: none
+		sourceColumn: fim_de_semana
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_data = m
+		mode: import
+		source =
+				let
+				    Source = Parquet.Document(File.Contents("C:\projetos\previsao-eletricidade\data\powerbi\dim_data.parquet"), [Compression=null, LegacyColumnNameEncoding=false, MaxDepth=null]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"data", type date}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
