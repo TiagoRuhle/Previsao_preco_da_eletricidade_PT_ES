@@ -254,7 +254,7 @@ Análise completa nos notebooks `03_exploracao_precos` e `04_fatores_do_preco`.
 - **A primavera é a estação mais barata** em todos os anos exceto 2022. Não há uma estação
   sempre mais cara, mas os meses mais caros de cada ano são quase sempre de inverno.
 - **Os preços negativos só aparecem desde abril de 2024** e estão a ficar mais frequentes:
-  196 horas em 2024, 200 em 2025 e 636 em 2026.
+  196 horas em 2024, 200 em 2025 e 621 em 2026.
 - **O efeito do vento não é linear**: é quase nulo com vento fraco e acelera acima dos
   25 km/h.
 - **O efeito do sol é maior no inverno**, quando substitui centrais a gás, do que na
