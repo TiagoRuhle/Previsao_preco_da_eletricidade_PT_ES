@@ -6,3 +6,5 @@ __pycache__/
 .pytest_cache/
 site/
 notebooks/rascunho.ipynb
+powerbi/**/.pbi/localSettings.json
+powerbi/**/.pbi/cache.abf

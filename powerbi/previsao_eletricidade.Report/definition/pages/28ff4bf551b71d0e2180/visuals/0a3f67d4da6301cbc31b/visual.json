@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "0a3f67d4da6301cbc31b",
+  "position": {
+    "x": 0,
+    "y": 0,
+    "z": 4,
+    "height": 138.0392156862745,
+    "width": 1121.045751633987,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Previsões feitas antes das 11h de Madrid e guardadas no Git antes de os preços serem conhecidos. Os três erros são calculados nas mesmas horas. Com poucos dias, as diferenças ainda não querem dizer nada",
+                    "textStyle": {
+                      "fontSize": "20pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

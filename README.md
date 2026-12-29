@@ -254,7 +254,7 @@ Análise completa nos notebooks `03_exploracao_precos` e `04_fatores_do_preco`.
 - **A primavera é a estação mais barata** em todos os anos exceto 2022. Não há uma estação
   sempre mais cara, mas os meses mais caros de cada ano são quase sempre de inverno.
 - **Os preços negativos só aparecem desde abril de 2024** e estão a ficar mais frequentes:
-  196 horas em 2024, 200 em 2025 e 636 em 2026.
+  196 horas em 2024, 200 em 2025 e 621 em 2026.
 - **O efeito do vento não é linear**: é quase nulo com vento fraco e acelera acima dos
   25 km/h.
 - **O efeito do sol é maior no inverno**, quando substitui centrais a gás, do que na
@@ -271,6 +271,30 @@ Análise completa nos notebooks `03_exploracao_precos` e `04_fatores_do_preco`.
   mais baratos.
 - **Olhar ano a ano antes de concluir.** O "outono mais caro" da média vinha quase todo de
   2021 e 2026.
+
+## Relatório em Power BI
+
+O mesmo projeto, num relatório em Power BI, na pasta [`powerbi/`](powerbi/) (formato
+`.pbip`, em texto, para o Git mostrar o que muda).
+
+![Página do mercado no Power BI](docs/powerbi_mercado.png)
+
+- **Modelo em estrela**: uma tabela de factos horária (preço, consumo previsto e
+  meteorologia) e as dimensões de data e de hora, com relações um para muitos e o filtro num
+  só sentido. As tabelas são exportadas em Python (`python -m src.powerbi.exportar`), já em
+  hora de Madrid: o Power Query não conhece fusos com mudança de hora.
+- **Medidas em DAX**, numa tabela própria: o preço médio, as horas com preço negativo, e o
+  MAE da v1, da v2 e do "igual a ontem", calculados nas mesmas horas.
+- **Página do mercado**: a evolução do preço desde 2021, a curva do dia por ano (o meio-dia a
+  afundar com o solar), as horas negativas por mês e o preço por dia da semana.
+- **Página do teste em tempo real**: lê o `previsoes.csv` e o `reais.csv` diretamente do
+  GitHub (Power Query, com o locale `en-US` explícito), e converte as horas para Madrid com uma
+  função M que aplica a regra europeia da hora de verão.
+
+Para abrir: o [Power BI Desktop](https://www.microsoft.com/power-bi/desktop) (gratuito, só no
+Windows). A página do teste em tempo real atualiza-se com **Refresh**. A do mercado lê as
+tabelas exportadas pelo `python -m src.powerbi.exportar`, numa pasta definida pelo parâmetro
+`PastaDados` (no Power Query, **Edit Parameters**).
 
 ## Fontes de dados
 
@@ -294,11 +318,13 @@ src/
   models/       a divisão dos dados, as métricas, as baselines, os modelos, a validação e a previsão
   pipeline/     a execução diária: atualizar os dados, prever e guardar
   painel/       gerar a página do painel
+  powerbi/      exportar o modelo em estrela para o Power BI
 tests/          os mesmos subdiretórios de src/, com os testes de cada ficheiro
 notebooks/      a exploração (01 a 04) e o modelo (05 a 16), por ordem
 previsoes/      as previsões diárias e os preços reais (escritos só pelo GitHub Actions)
 docs/           a definição do problema
 data/           dados descarregados e processados (fora do Git)
+powerbi/        o relatório em Power BI (formato .pbip)
 .github/        os workflows (CI e execução diária) e o Dependabot
 ```
 
@@ -474,8 +500,6 @@ Se o token expirar antes, o cron-job.org manda um email (o GitHub responde 401),
 
 ## Próximos passos
 
-- **Deixar de esperar pelo consumo de Portugal**, que o modelo não usa: a tabela das features
-  passa a ter as horas com os dados de Espanha, e as previsões podem sair horas mais cedo.
 - **Avaliar o teste em tempo real** ao fim de 2 a 3 meses, e comparar as duas versões com
   previsões que ninguém pôde escolher.
 - **Uma versão 3 com a meteorologia de cada ponto**, em vez da média dos sete. O vento e o sol

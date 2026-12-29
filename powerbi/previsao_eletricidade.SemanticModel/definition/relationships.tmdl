@@ -1,0 +1,12 @@
+relationship AutoDetected_8b4ead08-7f74-4862-b92c-739829251d60
+	fromColumn: factos_horas.hora
+	toColumn: dim_hora.hora
+
+relationship dcdcff40-ae9b-386f-e6b5-8ec10ebb3b16
+	fromColumn: factos_horas.data
+	toColumn: dim_data.data
+
+relationship AutoDetected_8c634401-973a-478e-ab1c-9df61b5808e3
+	fromColumn: avaliacao.hora
+	toColumn: dim_hora.hora
+

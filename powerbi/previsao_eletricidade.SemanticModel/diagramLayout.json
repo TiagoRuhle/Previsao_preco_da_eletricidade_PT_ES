@@ -1,0 +1,85 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 60,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 108,
+            "y": 0
+          },
+          "nodeIndex": "dim_data",
+          "nodeLineageTag": "b2c83986-a557-403c-aebd-c42050f38368",
+          "size": {
+            "height": 428,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 967,
+            "y": 35
+          },
+          "nodeIndex": "dim_hora",
+          "nodeLineageTag": "c91f1951-f948-451c-bfcc-4fb7e5e908fb",
+          "size": {
+            "height": 152,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 554,
+            "y": 67
+          },
+          "nodeIndex": "factos_horas",
+          "nodeLineageTag": "206984cc-e1cc-4d62-875d-a6d4e71cb445",
+          "size": {
+            "height": 417,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1143,
+            "y": 190
+          },
+          "nodeIndex": "_Medidas",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1319,
+            "y": 154
+          },
+          "nodeIndex": "avaliacao",
+          "size": {
+            "height": 176,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}
