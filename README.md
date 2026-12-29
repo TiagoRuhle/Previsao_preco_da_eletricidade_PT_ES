@@ -272,6 +272,30 @@ Análise completa nos notebooks `03_exploracao_precos` e `04_fatores_do_preco`.
 - **Olhar ano a ano antes de concluir.** O "outono mais caro" da média vinha quase todo de
   2021 e 2026.
 
+## Relatório em Power BI
+
+O mesmo projeto, num relatório em Power BI, na pasta [`powerbi/`](powerbi/) (formato
+`.pbip`, em texto, para o Git mostrar o que muda).
+
+![Página do mercado no Power BI](docs/powerbi_mercado.png)
+
+- **Modelo em estrela**: uma tabela de factos horária (preço, consumo previsto e
+  meteorologia) e as dimensões de data e de hora, com relações um para muitos e o filtro num
+  só sentido. As tabelas são exportadas em Python (`python -m src.powerbi.exportar`), já em
+  hora de Madrid: o Power Query não conhece fusos com mudança de hora.
+- **Medidas em DAX**, numa tabela própria: o preço médio, as horas com preço negativo, e o
+  MAE da v1, da v2 e do "igual a ontem", calculados nas mesmas horas.
+- **Página do mercado**: a evolução do preço desde 2021, a curva do dia por ano (o meio-dia a
+  afundar com o solar), as horas negativas por mês e o preço por dia da semana.
+- **Página do teste em tempo real**: lê o `previsoes.csv` e o `reais.csv` diretamente do
+  GitHub (Power Query, com o locale `en-US` explícito), e converte as horas para Madrid com uma
+  função M que aplica a regra europeia da hora de verão.
+
+Para abrir: o [Power BI Desktop](https://www.microsoft.com/power-bi/desktop) (gratuito, só no
+Windows). A página do teste em tempo real atualiza-se com **Refresh**; a do mercado precisa de
+correr antes o `python -m src.powerbi.exportar`, e de ajustar o caminho dos ficheiros
+Parquet ao PC onde for aberto.
+
 ## Fontes de dados
 
 | Fonte | O que dá | Acesso |
@@ -294,11 +318,13 @@ src/
   models/       a divisão dos dados, as métricas, as baselines, os modelos, a validação e a previsão
   pipeline/     a execução diária: atualizar os dados, prever e guardar
   painel/       gerar a página do painel
+  powerbi/      exportar o modelo em estrela para o Power BI
 tests/          os mesmos subdiretórios de src/, com os testes de cada ficheiro
 notebooks/      a exploração (01 a 04) e o modelo (05 a 16), por ordem
 previsoes/      as previsões diárias e os preços reais (escritos só pelo GitHub Actions)
 docs/           a definição do problema
 data/           dados descarregados e processados (fora do Git)
+powerbi/        o relatório em Power BI (formato .pbip)
 .github/        os workflows (CI e execução diária) e o Dependabot
 ```
 
