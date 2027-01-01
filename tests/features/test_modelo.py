@@ -1,10 +1,13 @@
 import pandas as pd
+import pytest
 
 from src.features.modelo import (
+    LOCAIS_V1_V2,
     construir_features,
     dia_de_madrid,
     media_7_dias,
     media_dia_anterior,
+    media_dos_locais,
     preco_passado,
     trocar_meteorologia,
 )
@@ -15,6 +18,90 @@ def precos_falsos(inicio: str, horas: int) -> pd.Series:
     """Preços horários em UTC, em que o valor de cada hora é a sua posição: 0, 1, 2, ..."""
     indice = pd.date_range(inicio, periods=horas, freq="h", tz="UTC")
     return pd.Series(range(horas), index=indice, dtype=float)
+
+
+def tabela_falsa(inicio: str, dias: int) -> pd.DataFrame:
+    """Uma tabela horária com PT e ES, só com as colunas que a construir_features usa.
+    Os preços de PT valem o número do dia; os de ES valem mais 1000, para se distinguirem."""
+    precos = precos_por_dia(inicio, dias)
+    partes = []
+    for pais, extra, consumo in [("PT", 0, 100.0), ("ES", 1000, 500.0)]:
+        partes.append(
+            pd.DataFrame(
+                {
+                    "time": precos.index,
+                    "pais": pais,
+                    "preco": precos.to_numpy() + extra,
+                    "consumo_previsto": consumo,
+                    "hora_es": 0,
+                    "dia_semana_es": 0,
+                    "mes": 3,
+                    "feriado_pt": False,
+                    "feriado_es": False,
+                    **meteo_larga_falsa(),
+                }
+            )
+        )
+    return pd.concat(partes, ignore_index=True)
+
+
+def meteo_larga_falsa() -> dict[str, float]:
+    """As colunas da meteorologia para os 7 pontos da v1 e da v2. Cada local vale a sua
+    posição na lista (0 a 6), por isso as médias são 3 (vento), 300 (sol) e 13 (temperatura)."""
+    colunas = {}
+    for i, local in enumerate(LOCAIS_V1_V2):
+        colunas[f"wind_speed_100m_{local}"] = float(i)
+        colunas[f"shortwave_radiation_{local}"] = 100.0 * i
+        colunas[f"temperature_2m_{local}"] = 10.0 + i
+    return colunas
+
+
+def features_com_meteo() -> pd.DataFrame:
+    """Três horas de features, com a meteorologia antiga a 99, para se ver o que foi trocado."""
+    return pd.DataFrame(
+        {
+            "time": pd.date_range("2025-03-01 12:00", periods=3, freq="h", tz="UTC"),
+            "preco_24h": [1.0, 2.0, 3.0],
+            "vento": 99.0,
+            "sol": 99.0,
+            "temperatura": 99.0,
+            "preco": [10.0, 20.0, 30.0],
+        }
+    )
+
+
+def meteo_falsa() -> pd.DataFrame:
+    """Meteorologia no formato longo, com os 7 locais da v1 e da v2, para duas horas.
+    Cada local tem vento e temperatura diferentes, para se ver que a média é usada."""
+    horas = pd.date_range("2025-03-01 13:00", periods=2, freq="h", tz="UTC")
+    partes = []
+    for i, local in enumerate(LOCAIS_V1_V2):
+        vento = float(i)
+        temperatura = 10.0 + i
+        partes.append(
+            pd.DataFrame(
+                {
+                    "time": horas,
+                    "local": local,
+                    "temperature_2m": temperatura,
+                    "wind_speed_100m": vento,
+                    "precipitation": 0.0,
+                    "shortwave_radiation": 0.0,
+                }
+            )
+        )
+    return pd.concat(partes, ignore_index=True)
+
+
+def precos_por_dia(inicio: str, dias: int) -> pd.Series:
+    """Preços horários em UTC, em que todas as horas do mesmo dia de Madrid valem o número do
+    dia: 0 no primeiro dia, 1 no segundo..."""
+    primeira_hora = pd.Timestamp(inicio, tz=FUSO)
+    fim = primeira_hora + pd.DateOffset(days=dias)
+    indice = pd.date_range(primeira_hora, fim, freq="h", inclusive="left").tz_convert("UTC")
+    dias_de_madrid = dia_de_madrid(indice)
+    numero_do_dia = (dias_de_madrid - dias_de_madrid[0]).days
+    return pd.Series(numero_do_dia, index=indice, dtype=float)
 
 
 def test_preco_passado_normal():
@@ -39,17 +126,6 @@ def test_preco_passado_dia_seguinte_a_mudanca():
     resultado = preco_passado(precos, 24)
     primeira_hora_do_dia_27 = pd.Timestamp("2025-10-26 23:00", tz="UTC")
     assert resultado.loc[primeira_hora_do_dia_27] == 23
-
-
-def precos_por_dia(inicio: str, dias: int) -> pd.Series:
-    """Preços horários em UTC, em que todas as horas do mesmo dia de Madrid valem o número do
-    dia: 0 no primeiro dia, 1 no segundo..."""
-    primeira_hora = pd.Timestamp(inicio, tz=FUSO)
-    fim = primeira_hora + pd.DateOffset(days=dias)
-    indice = pd.date_range(primeira_hora, fim, freq="h", inclusive="left").tz_convert("UTC")
-    dias_de_madrid = dia_de_madrid(indice)
-    numero_do_dia = (dias_de_madrid - dias_de_madrid[0]).days
-    return pd.Series(numero_do_dia, index=indice, dtype=float)
 
 
 def test_media_dia_anterior_normal():
@@ -85,36 +161,6 @@ def test_media_7_dias_sem_dias_suficientes():
     assert pd.isna(resultado.loc[meio_dia_do_dia_6])
 
 
-def tabela_falsa(inicio: str, dias: int) -> pd.DataFrame:
-    """Uma tabela horária com PT e ES, só com as colunas que a construir_features usa.
-    Os preços de PT valem o número do dia; os de ES valem mais 1000, para se distinguirem."""
-    precos = precos_por_dia(inicio, dias)
-    partes = []
-    for pais, extra, consumo in [("PT", 0, 100.0), ("ES", 1000, 500.0)]:
-        partes.append(
-            pd.DataFrame(
-                {
-                    "time": precos.index,
-                    "pais": pais,
-                    "preco": precos.to_numpy() + extra,
-                    "consumo_previsto": consumo,
-                    "hora_es": 0,
-                    "dia_semana_es": 0,
-                    "mes": 3,
-                    "feriado_pt": False,
-                    "feriado_es": False,
-                    "wind_speed_100m_lisboa": 10.0,
-                    "wind_speed_100m_madrid": 20.0,
-                    "shortwave_radiation_lisboa": 100.0,
-                    "shortwave_radiation_madrid": 300.0,
-                    "temperature_2m_lisboa": 15.0,
-                    "temperature_2m_madrid": 25.0,
-                }
-            )
-        )
-    return pd.concat(partes, ignore_index=True)
-
-
 def test_construir_features_uma_linha_por_hora():
     tabela = tabela_falsa("2025-03-01", 10)
     features = construir_features(tabela)
@@ -144,9 +190,9 @@ def test_construir_features_consumos():
 def test_construir_features_meteorologia():
     tabela = tabela_falsa("2025-03-01", 10)
     features = construir_features(tabela)
-    assert (features["vento"] == 15).all()
-    assert (features["sol"] == 200).all()
-    assert (features["temperatura"] == 20).all()
+    assert (features["vento"] == 3).all()
+    assert (features["sol"] == 300).all()
+    assert (features["temperatura"] == 13).all()
 
 
 def test_construir_features_sem_leakage():
@@ -167,47 +213,12 @@ def test_construir_features_sem_leakage():
     pd.testing.assert_frame_equal(antes, depois)
 
 
-def meteo_falsa() -> pd.DataFrame:
-    """Meteorologia no formato longo, com 2 locais e 2 horas (as 13h e as 14h UTC de 1/3/2025).
-    O vento é 10 em Lisboa e 20 em Madrid; a temperatura é 15 e 25."""
-    horas = pd.date_range("2025-03-01 13:00", periods=2, freq="h", tz="UTC")
-    partes = []
-    for local, vento, temperatura in [("lisboa", 10.0, 15.0), ("madrid", 20.0, 25.0)]:
-        partes.append(
-            pd.DataFrame(
-                {
-                    "time": horas,
-                    "local": local,
-                    "temperature_2m": temperatura,
-                    "wind_speed_100m": vento,
-                    "precipitation": 0.0,
-                    "shortwave_radiation": 0.0,
-                }
-            )
-        )
-    return pd.concat(partes, ignore_index=True)
-
-
-def features_com_meteo() -> pd.DataFrame:
-    """Três horas de features, com a meteorologia antiga a 99, para se ver o que foi trocado."""
-    return pd.DataFrame(
-        {
-            "time": pd.date_range("2025-03-01 12:00", periods=3, freq="h", tz="UTC"),
-            "preco_24h": [1.0, 2.0, 3.0],
-            "vento": 99.0,
-            "sol": 99.0,
-            "temperatura": 99.0,
-            "preco": [10.0, 20.0, 30.0],
-        }
-    )
-
-
 def test_trocar_meteorologia_usa_a_media_dos_locais():
     trocada = trocar_meteorologia(features_com_meteo(), meteo_falsa())
     hora = pd.Timestamp("2025-03-01 13:00", tz="UTC")
     linha = trocada[trocada["time"] == hora]
-    assert linha["vento"].item() == 15
-    assert linha["temperatura"].item() == 20
+    assert linha["vento"].item() == 3
+    assert linha["temperatura"].item() == 13
 
 
 def test_trocar_meteorologia_deixa_em_falta_as_horas_sem_meteo():
@@ -223,3 +234,19 @@ def test_trocar_meteorologia_nao_mexe_no_resto():
     assert trocada["preco_24h"].tolist() == [1.0, 2.0, 3.0]
     assert trocada["preco"].tolist() == [10.0, 20.0, 30.0]
     assert (features["vento"] == 99.0).all()
+
+
+def test_media_dos_locais_ignora_um_local_a_mais():
+    colunas = meteo_larga_falsa()
+    colunas["wind_speed_100m_extra"] = 999.0  # um local que não é da v1 nem da v2
+    tabela = pd.DataFrame([colunas])
+    media = media_dos_locais(tabela, "wind_speed_100m", LOCAIS_V1_V2)
+    assert media.iloc[0] == 3
+
+
+def test_media_dos_locais_sem_um_local_da_erro():
+    colunas = meteo_larga_falsa()
+    del colunas["wind_speed_100m_madrid"]  # falta um dos pontos da v1 e da v2
+    tabela = pd.DataFrame([colunas])
+    with pytest.raises(KeyError):
+        media_dos_locais(tabela, "wind_speed_100m", LOCAIS_V1_V2)

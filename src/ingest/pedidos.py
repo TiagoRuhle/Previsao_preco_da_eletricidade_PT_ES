@@ -19,3 +19,10 @@ def com_tentativas(funcao, tentativas: int = 4, espera: float = 10, dormir=time.
             dormir(espera * 2**i)
         else:
             raise ultimo_erro
+
+
+def pedir(url: str, params: dict) -> requests.Response:
+    """Um pedido GET que dá erro se a resposta não for sucesso (para o com_tentativas repetir)."""
+    resposta = requests.get(url, params=params, timeout=120)
+    resposta.raise_for_status()
+    return resposta
