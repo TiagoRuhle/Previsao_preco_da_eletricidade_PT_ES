@@ -154,6 +154,19 @@
             "metadata": "_Medidas.Preço real"
           }
         }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "lineChartType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'linear'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "visualContainerObjects": {

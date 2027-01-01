@@ -111,8 +111,6 @@ table avaliacao
 				in
 				    #"Renamed Columns1"
 
-	changedProperty = Name
-
 	annotation PBI_NavigationStepName = Navigation
 
 	annotation PBI_ResultType = Table
