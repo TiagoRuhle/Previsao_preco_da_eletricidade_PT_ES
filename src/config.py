@@ -13,7 +13,7 @@ PREVISOES = RAIZ / "previsoes" / "previsoes.csv"
 REAIS = RAIZ / "previsoes" / "reais.csv"
 PAGINA = RAIZ / "site" / "index.html"
 LOCAIS_CSV = RAIZ / "config" / "locais.csv"
-PASTA_GEM = Path("../data/raw/gem")
+PASTA_GEM = DADOS_BRUTOS / "gem"
 
 
 PASTA_METEO = DADOS_BRUTOS / "meteo"
