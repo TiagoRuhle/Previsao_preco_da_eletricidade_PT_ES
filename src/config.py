@@ -12,6 +12,7 @@ DADOS_PROCESSADOS = RAIZ / "data" / "processed"
 PREVISOES = RAIZ / "previsoes" / "previsoes.csv"
 REAIS = RAIZ / "previsoes" / "reais.csv"
 PAGINA = RAIZ / "site" / "index.html"
+LOCAIS_CSV = RAIZ / "config" / "locais.csv"
 
 PASTA_METEO = DADOS_BRUTOS / "meteo"
 PASTA_MERCADO = DADOS_BRUTOS / "entsoe"

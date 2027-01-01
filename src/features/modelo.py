@@ -11,6 +11,10 @@ METEOROLOGIA = {
     "sol": "shortwave_radiation",
     "temperatura": "temperature_2m",
 }
+# Os pontos da meteorologia da v1 e da v2: fazem parte da definição destas versões, e não mudam.
+# Um local acrescentado ao config/locais.csv não entra aqui: mudaria os dois modelos a meio do
+# teste em tempo real. É a única lista de locais no código, e é de propósito.
+LOCAIS_V1_V2 = ["lisboa", "porto", "beja", "viseu", "madrid", "sevilha", "saragoca"]
 
 
 def preco_passado(precos: pd.Series, horas: int) -> pd.Series:
@@ -22,12 +26,12 @@ def preco_passado(precos: pd.Series, horas: int) -> pd.Series:
     return deslocado.where(dia_origem < dia_previsto)
 
 
-def dia_de_madrid(indice: pd.DatetimeIndex) -> pd.Series:
+def dia_de_madrid(indice: pd.DatetimeIndex) -> pd.DatetimeIndex:
     """O dia (sem fuso horário) de Madrid correspondente a cada hora do índice."""
     return indice.tz_convert(FUSO).normalize().tz_localize(None)
 
 
-def valor_do_dia_anterior(por_dia, indice: pd.DatetimeIndex) -> pd.DatetimeIndex:
+def valor_do_dia_anterior(por_dia, indice: pd.DatetimeIndex) -> pd.Series:
     """Para cada hora do `indice`, o valor do dia (de Madrid) anterior, se houver."""
     dia_anterior = dia_de_madrid(indice) - pd.Timedelta(days=1)
     valores = por_dia.reindex(dia_anterior).to_numpy()
@@ -52,10 +56,10 @@ def media_7_dias(precos: pd.Series) -> pd.Series:
     return valor_do_dia_anterior(medias, precos.index)
 
 
-def media_dos_locais(tabela: pd.DataFrame, variavel: str) -> pd.Series:
-    """A média de uma variável meteorológica nos 7 locais, para cada hora."""
-    colunas = tabela.filter(regex=f"^{variavel}_")
-    return colunas.mean(axis=1)
+def media_dos_locais(tabela: pd.DataFrame, variavel: str, locais: list[str]) -> pd.Series:
+    """A média de uma variável meteorológica nos locais, para cada hora."""
+    colunas = [f"{variavel}_{local}" for local in locais]
+    return tabela[colunas].mean(axis=1)
 
 
 def construir_features(tabela: pd.DataFrame) -> pd.DataFrame:
@@ -72,18 +76,21 @@ def construir_features(tabela: pd.DataFrame) -> pd.DataFrame:
     features["consumo_pt"] = pt["consumo_previsto"]
     features["consumo_es"] = es["consumo_previsto"].reindex(pt.index)
     for nome, variavel in METEOROLOGIA.items():
-        features[nome] = media_dos_locais(pt, variavel)
+        features[nome] = media_dos_locais(pt, variavel, locais=LOCAIS_V1_V2)
     features["preco"] = precos
     return features.reset_index()
 
 
 def meteorologia_por_hora(meteo: pd.DataFrame) -> pd.DataFrame:
-    """As features de meteorologia (a média dos 7 locais de cada variável) para cada hora,
-    já alinhadas com as horas do mercado. Serve para a meteorologia real e para a prevista.
+    """As features de meteorologia (a média dos pontos da v1 e da v2 de cada variável) para cada
+    hora, já alinhadas com as horas do mercado. Serve para a meteorologia real e para a prevista.
     O índice é a hora (time)."""
     largo = meteo_largo(alinhar_com_o_mercado(meteo)).set_index("time")
     return pd.DataFrame(
-        {nome: media_dos_locais(largo, variavel) for nome, variavel in METEOROLOGIA.items()}
+        {
+            nome: media_dos_locais(largo, variavel, locais=LOCAIS_V1_V2)
+            for nome, variavel in METEOROLOGIA.items()
+        }
     )
 
 

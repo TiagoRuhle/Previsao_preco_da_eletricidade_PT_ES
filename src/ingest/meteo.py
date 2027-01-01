@@ -3,24 +3,14 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
-import requests
 
 from src.config import PASTA_METEO
 from src.datas import hoje_em_madrid
-from src.ingest.pedidos import com_tentativas
+from src.ingest.pedidos import com_tentativas, pedir
+from src.locais import ler_locais
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
 VARIAVEIS = "temperature_2m,wind_speed_100m,precipitation,shortwave_radiation"
-
-LOCAIS = {
-    "lisboa": (38.72, -9.14),
-    "porto": (41.15, -8.61),
-    "beja": (38.02, -7.86),
-    "viseu": (40.66, -7.91),
-    "madrid": (40.42, -3.70),
-    "sevilha": (37.39, -5.98),
-    "saragoca": (41.65, -0.88),
-}
 
 
 def periodo_ano(ano: int, hoje: date, atraso: int = 7) -> tuple[date, date] | None:
@@ -33,39 +23,42 @@ def periodo_ano(ano: int, hoje: date, atraso: int = 7) -> tuple[date, date] | No
     return inicio, fim
 
 
-def pedir(url: str, params: dict) -> requests.Response:
-    """Um pedido GET que dá erro se a resposta não for sucesso (para o com_tentativas repetir)."""
-    resposta = requests.get(url, params=params, timeout=120)
-    resposta.raise_for_status()
-    return resposta
-
-
-def descarregar_ano(inicio: date, fim: date, url: str = URL, sufixo: str = "") -> pd.DataFrame:
+def descarregar_ano(
+    inicio: date,
+    fim: date,
+    locais: dict[str, tuple[float, float]],
+    url: str = URL,
+    sufixo: str = "",
+) -> pd.DataFrame:
     params = {
-        "latitude": ",".join(str(lat) for lat, lon in LOCAIS.values()),
-        "longitude": ",".join(str(lon) for lat, lon in LOCAIS.values()),
+        "latitude": ",".join(str(lat) for lat, lon in locais.values()),
+        "longitude": ",".join(str(lon) for lat, lon in locais.values()),
         "start_date": inicio.isoformat(),
         "end_date": fim.isoformat(),
         "hourly": ",".join(f"{v}{sufixo}" for v in VARIAVEIS.split(",")),
         "timezone": "UTC",
     }
     resposta = com_tentativas(lambda: pedir(url, params))
-    resposta.raise_for_status()
-    return resposta_para_df(resposta.json(), sufixo)
+    return resposta_para_df(resposta.json(), locais, sufixo)
 
 
-def ficheiro_completo(caminho: Path, ano: int) -> bool:
+def ficheiro_completo(caminho: Path, ano: int, locais: dict[str, tuple[float, float]]) -> bool:
+    """True se o ficheiro existe, chega à última hora do ano, e tem todos os locais. Um local
+    acrescentado ao config/locais.csv faz o ano ser descarregado outra vez, com todos os locais."""
     if not caminho.exists():
         return False
+    df = pd.read_parquet(caminho, columns=["time", "local"])
+    chega_ao_fim = df["time"].max() >= pd.Timestamp(f"{ano}-12-31 23:00", tz="UTC")
+    tem_os_locais = set(df["local"].unique()) >= set(locais.keys())
+    return chega_ao_fim and tem_os_locais
 
-    df = pd.read_parquet(caminho, columns=["time"])
-    return df["time"].max() >= pd.Timestamp(f"{ano}-12-31 23:00", tz="UTC")
 
-
-def resposta_para_df(resposta_json: list, sufixo: str = "") -> pd.DataFrame:
+def resposta_para_df(
+    resposta_json: list, locais: dict[str, tuple[float, float]], sufixo: str = ""
+) -> pd.DataFrame:
     """Converte a resposta do Open-Meteo numa tabela longa: uma linha por hora e por local."""
     tabelas = []
-    for nome, ponto in zip(LOCAIS.keys(), resposta_json, strict=True):
+    for nome, ponto in zip(locais.keys(), resposta_json, strict=True):
         df_ponto = pd.DataFrame(ponto["hourly"])
         df_ponto["local"] = nome
         tabelas.append(df_ponto)
@@ -79,10 +72,11 @@ def resposta_para_df(resposta_json: list, sufixo: str = "") -> pd.DataFrame:
 if __name__ == "__main__":
     PASTA_METEO.mkdir(parents=True, exist_ok=True)
 
+    locais = ler_locais()
     for ano in range(2021, hoje_em_madrid().year + 1):
         caminho = PASTA_METEO / f"meteo_{ano}.parquet"
 
-        if ficheiro_completo(caminho, ano):
+        if ficheiro_completo(caminho, ano, locais):
             print(f"{ano}: completo, a saltar")
             continue
 
@@ -92,7 +86,7 @@ if __name__ == "__main__":
             continue
 
         print(f"A descarregar {ano}...")
-        df = descarregar_ano(*periodo)
+        df = descarregar_ano(*periodo, locais)
         df.to_parquet(caminho, index=False)
         print(f"  {len(df)} linhas guardadas em {caminho}")
         time.sleep(2)
