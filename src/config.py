@@ -13,6 +13,8 @@ PREVISOES = RAIZ / "previsoes" / "previsoes.csv"
 REAIS = RAIZ / "previsoes" / "reais.csv"
 PAGINA = RAIZ / "site" / "index.html"
 LOCAIS_CSV = RAIZ / "config" / "locais.csv"
+PASTA_GEM = Path("../data/raw/gem")
+
 
 PASTA_METEO = DADOS_BRUTOS / "meteo"
 PASTA_MERCADO = DADOS_BRUTOS / "entsoe"
@@ -22,3 +24,5 @@ TABELA_HORARIA = DADOS_PROCESSADOS / "tabela_horaria.parquet"
 FEATURES = DADOS_PROCESSADOS / "features.parquet"
 PASTA_METEO_PREVISTA = DADOS_BRUTOS / "meteo_prevista"
 FEATURES_PREVISTA = DADOS_PROCESSADOS / "features_prevista.parquet"
+GEM_SOLAR = PASTA_GEM / "Global-Solar-Power-Tracker-February-2026.xlsx"
+GEM_WIND = PASTA_GEM / "Global-Wind-Power-Tracker-February-2026.xlsx"
